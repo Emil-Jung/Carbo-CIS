@@ -805,8 +805,12 @@ body {
   font-size: 12px;
 }
 .module-content.bs-dashboard-host .wdsl-scanner {
-  font-size: 12px;
-  max-width: 10rem;
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748B;
+  max-width: 22rem;
 }
 .module-content.bs-dashboard-host .wdsl-balance-panel {
   margin-bottom: 16px;

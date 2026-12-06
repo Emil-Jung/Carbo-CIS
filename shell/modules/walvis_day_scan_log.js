@@ -110,6 +110,12 @@
 
   function movementCell(row, ui) {
     var parts = [row.event_title || row.movement_summary || "—"];
+    var scanner = row.scanner_display;
+    if (scanner) {
+      parts.push(
+        ui.el("span", { class: "wdsl-scanner muted" }, ["Scanned with " + scanner])
+      );
+    }
     if (row.event_class && row.event_class !== "physical") {
       parts.push(
         ui.el("span", { class: "bs-item-history__class bs-item-history__class--" + row.event_class }, [
