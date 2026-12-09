@@ -62,6 +62,14 @@ const checks = [
   ["gross total loaded+tare", html.includes(String(18576 + 3840))],
   ["4-row totals table", (html.match(/class="cm-total-lbl"/g) || []).length === 4],
   ["second column starts at NR 25", html.includes(">25<")],
+  [
+    "max 50 NR cells per page",
+    (() => {
+      const pages = Math.max(html.split("cm-sheet-page").length - 1, 1);
+      const nrCells = [...html.matchAll(/<td class="cm-nr">(\d+)</g)].map((m) => +m[1]);
+      return nrCells.length / pages <= 50;
+    })(),
+  ],
   ["LOADING DATE heading", html.includes("LOADING DATE")],
   ["no loading team block", !html.includes("Loading Team")],
   ["CONTAINER and FCL rows", html.includes("CONTAINER") && html.includes("FCL")],

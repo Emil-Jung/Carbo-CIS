@@ -50,19 +50,26 @@
 
   function sheetStyles() {
     return (
-      "@page{size:A4 portrait;margin:14mm}" +
-      "body{font-family:Calibri,Arial,Helvetica,sans-serif;font-size:11pt;color:#000;margin:0;padding:0}" +
-      ".els-page{width:182mm;margin:0 auto;padding:4mm 0;box-sizing:border-box}" +
+      "@page{size:A4 portrait;margin:12mm}" +
+      "body{font-family:Calibri,Arial,Helvetica,sans-serif;font-size:9pt;color:#000;margin:0;padding:0}" +
+      ".els-page{width:186mm;margin:0 auto;padding:2mm 0;box-sizing:border-box}" +
       "table.els-sheet{width:100%;border-collapse:collapse;table-layout:fixed}" +
-      "table.els-sheet td,table.els-sheet th{border:1px solid #000;padding:4px 6px;vertical-align:middle;font-size:11pt}" +
-      "table.els-sheet th{font-weight:700;text-align:center;background:#fff}" +
-      "td.els-lbl{font-weight:700;white-space:nowrap;width:22mm}" +
-      "td.els-ref{width:42mm}" +
-      "td.els-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}" +
-      ".els-foot{margin-top:10px;font-size:9pt;color:#444;line-height:1.4}" +
+      "table.els-sheet td,table.els-sheet th{border:1px solid #000;padding:3px 4px;vertical-align:top;font-size:8.5pt;line-height:1.25}" +
+      "table.els-sheet th{font-weight:700;text-align:center;background:#fff;font-size:8pt;padding:4px 3px}" +
+      "colgroup .els-col-lbl{width:10%}" +
+      "colgroup .els-col-ref{width:12%}" +
+      "colgroup .els-col-supplier{width:30%}" +
+      "colgroup .els-col-farm{width:28%}" +
+      "colgroup .els-col-lat{width:10%}" +
+      "colgroup .els-col-lon{width:10%}" +
+      "td.els-lbl{font-weight:700;font-size:7.5pt;line-height:1.2}" +
+      "td.els-ref{font-size:8pt;word-wrap:break-word;overflow-wrap:break-word}" +
+      "td.els-supplier,td.els-farm{word-wrap:break-word;overflow-wrap:break-word;hyphens:auto}" +
+      "td.els-num{text-align:right;font-variant-numeric:tabular-nums;font-size:8pt;white-space:nowrap}" +
+      ".els-foot{margin-top:10px;font-size:8.5pt;color:#444;line-height:1.4}" +
       ".els-warn{color:#8a4b00}" +
       "h1.td-tls-title{font-size:12pt;font-weight:700;text-align:center;margin:0 0 8px;letter-spacing:0.04em;}" +
-      "p.td-tls-intro{margin:0 0 12px;font-size:9.5pt;line-height:1.45;color:#222;}" +
+      "p.td-tls-intro{margin:0 0 12px;font-size:9pt;line-height:1.45;color:#222;}" +
       "h2.td-tls-section-title{font-size:10pt;font-weight:700;margin:12px 0 6px;letter-spacing:0.02em;}" +
       "p.td-tls-section-desc{margin:0 0 8px;font-size:9pt;line-height:1.4;color:#333;}" +
       "p.td-tls-placeholder{margin:0 0 8px;font-size:9pt;line-height:1.35;color:#555;font-style:italic;}"
@@ -129,10 +136,18 @@
     var producers = ctx.producers;
     var html =
       '<table class="els-sheet">' +
+      "<colgroup>" +
+      '<col class="els-col-lbl"/>' +
+      '<col class="els-col-ref"/>' +
+      '<col class="els-col-supplier"/>' +
+      '<col class="els-col-farm"/>' +
+      '<col class="els-col-lat"/>' +
+      '<col class="els-col-lon"/>' +
+      "</colgroup>" +
       "<tr>" +
       '<td class="els-lbl"></td><td class="els-ref"></td>' +
-      "<th>SUPPLIER NAME</th><th>FARM NAME &amp; NR</th>" +
-      '<th colspan="2">GPS COORDINATES</th>' +
+      "<th>SUPPLIER</th><th>FARM (name &amp; nr)</th>" +
+      "<th>LAT</th><th>LON</th>" +
       "</tr>";
 
     if (!producers.length) {
@@ -155,9 +170,9 @@
           '<td class="els-ref">' +
           (idx === 0 ? esc(ctx.containerNumber) : "&nbsp;") +
           "</td>" +
-          "<td>" +
+          '<td class="els-supplier">' +
           esc(p.supplier_name || "—") +
-          "</td><td>" +
+          '</td><td class="els-farm">' +
           esc(p.farm_display || "—") +
           '</td><td class="els-num">' +
           esc(gps.lat || "—") +

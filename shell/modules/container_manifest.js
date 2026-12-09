@@ -276,11 +276,15 @@
   }
 
   function splitHalves(pageEntries) {
-    var n = pageEntries.length;
-    var leftLen = n ? Math.min(ROWS_PER_COLUMN, Math.ceil(n / 2)) : 0;
-    var left = pageEntries.slice(0, leftLen);
-    var right = pageEntries.slice(leftLen, leftLen + ROWS_PER_COLUMN);
-    var rowCount = Math.max(left.length, right.length, n ? 1 : 0);
+    var page = pageEntries.slice(0, ENTRIES_PER_PAGE);
+    var n = page.length;
+    if (!n) {
+      return { left: [], right: [], leftLen: 0, rowCount: 0 };
+    }
+    var leftLen = Math.min(ROWS_PER_COLUMN, Math.ceil(n / 2));
+    var left = page.slice(0, leftLen);
+    var right = page.slice(leftLen, leftLen + ROWS_PER_COLUMN);
+    var rowCount = Math.min(ROWS_PER_COLUMN, Math.max(left.length, right.length));
     while (left.length < rowCount) left.push(null);
     while (right.length < rowCount) right.push(null);
     return { left: left, right: right, leftLen: leftLen, rowCount: rowCount };
