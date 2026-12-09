@@ -140,6 +140,11 @@
       required: "required",
       autocomplete: "off",
     });
+    var carrierSealInput = ui.el("input", {
+      type: "text",
+      placeholder: "Carrier seal on the unit (optional)",
+      autocomplete: "off",
+    });
     var fclInput = ui.el("input", {
       type: "text",
       placeholder: "Physical FCL, e.g. MSCU1234567 (optional)",
@@ -173,6 +178,7 @@
     }
 
     form.appendChild(labelled("Container number", numberInput));
+    form.appendChild(labelled("Carrier Seal Number", carrierSealInput));
     form.appendChild(labelled("FCL number", fclInput));
     form.appendChild(labelled("Load date", loadDateInput));
     form.appendChild(labelled("Product", productSelect));
@@ -604,6 +610,11 @@
         autocomplete: "off",
         value: containerRow.container_number || "",
       });
+      var carrierSealInput = ui.el("input", {
+        type: "text",
+        autocomplete: "off",
+        value: containerRow.carrier_seal_number || "",
+      });
       var fclInput = ui.el("input", {
         type: "text",
         autocomplete: "off",
@@ -668,6 +679,7 @@
 
       var formGrid = ui.el("div", { class: "cm-edit-container-grid" });
       formGrid.appendChild(fieldRow("Container number", numberInput));
+      formGrid.appendChild(fieldRow("Carrier Seal Number", carrierSealInput));
       formGrid.appendChild(fieldRow("FCL number", fclInput));
       formGrid.appendChild(fieldRow("Booking ref", bookingInput));
       formGrid.appendChild(fieldRow("Consignee", shipToInput));
@@ -719,6 +731,10 @@
           }
           patch.container_number = number;
         }
+
+        var carrierSeal = normText(carrierSealInput.value);
+        var prevCarrierSeal = normText(containerRow.carrier_seal_number);
+        if (carrierSeal !== prevCarrierSeal) patch.carrier_seal_number = carrierSeal;
 
         var fcl = fclInput.value.trim().toUpperCase() || null;
         var prevFcl = normText(containerRow.fcl_number);
@@ -1103,6 +1119,7 @@
       try {
         var bodyPayload = {
           container_number: number,
+          carrier_seal_number: carrierSealInput.value.trim() || null,
           fcl_number: fclInput.value.trim().toUpperCase() || null,
           location: locationSelect.value,
           booking_ref: bookingInput.value.trim() || null,
@@ -1130,6 +1147,7 @@
         loadDateInput.value = "";
         shipToInput.value = "";
         deliveryNoteInput.value = "";
+        carrierSealInput.value = "";
         fclInput.value = "";
         transporterInput.value = "";
         shipNameInput.value = "";
