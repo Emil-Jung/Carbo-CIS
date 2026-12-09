@@ -60,7 +60,45 @@
       "td.els-ref{width:42mm}" +
       "td.els-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}" +
       ".els-foot{margin-top:10px;font-size:9pt;color:#444;line-height:1.4}" +
-      ".els-warn{color:#8a4b00}"
+      ".els-warn{color:#8a4b00}" +
+      "h1.td-tls-title{font-size:12pt;font-weight:700;text-align:center;margin:0 0 8px;letter-spacing:0.04em;}" +
+      "p.td-tls-intro{margin:0 0 12px;font-size:9.5pt;line-height:1.45;color:#222;}" +
+      "h2.td-tls-section-title{font-size:10pt;font-weight:700;margin:12px 0 6px;letter-spacing:0.02em;}" +
+      "p.td-tls-section-desc{margin:0 0 8px;font-size:9pt;line-height:1.4;color:#333;}" +
+      "p.td-tls-placeholder{margin:0 0 8px;font-size:9pt;line-height:1.35;color:#555;font-style:italic;}"
+    );
+  }
+
+  function traceabilityLocationIntroHtml() {
+    return (
+      '<p class="td-tls-intro">' +
+      "This page accompanies the container load sheet. " +
+      "<strong>Section 1</strong> lists the farm location (GPS point) for each supplier and farm " +
+      "represented in this container. " +
+      "<strong>Section 2</strong> will list GeoJSON files for harvest polygons within each farm " +
+      "boundary (camps from which charcoal was harvested); that list is not yet shown on this printout. " +
+      "Intended to support EU due diligence (EUDR, supply chain linkage, legality, supplier identification, " +
+      "record retention) and UK due diligence (UKTR requirements, supply chain information sharing)." +
+      "</p>"
+    );
+  }
+
+  function renderGeoJsonSectionPlaceholder(pack) {
+    var hint =
+      "GeoJSON filenames for camp polygons inside each farm boundary will be listed here when this " +
+      "section is enabled. Polygon files are separate from the farm point coordinates in section 1.";
+    if (pack && pack.geojson_bundle_available) {
+      hint +=
+        " A GeoJSON bundle may be downloaded separately from Traceability Documentation when available.";
+    }
+    return (
+      '<h2 class="td-tls-section-title">2. Harvest polygons (GeoJSON)</h2>' +
+      '<p class="td-tls-section-desc">' +
+      "Camp polygon GeoJSON files matching farms in this container (harvest areas within each farm boundary)." +
+      "</p>" +
+      '<p class="td-tls-placeholder">' +
+      esc(hint) +
+      "</p>"
     );
   }
 
@@ -166,9 +204,7 @@
   function traceabilityLocationFootHtml(ctx) {
     var notes = missingGpsNotes(ctx.producers);
     var foot =
-      "Traceability location sheet — farm GPS from the Producers register (manifest-linked farms). " +
-      "For due diligence including EU EUDR, UK due diligence, geolocation and supply-chain linkage. " +
-      "Camp polygon GeoJSON files are not included.";
+      "Section 1: farm GPS points from the Producers register (manifest-linked farms in this container).";
     if (notes.length) {
       foot +=
         ' <span class="els-warn">Missing GPS: ' + esc(notes.join("; ")) + ".</span>";
@@ -188,8 +224,11 @@
   CIS.buildTraceabilityLocationSheetBodyHtml = function (pack) {
     var ctx = locationSheetContext(pack);
     return (
+      traceabilityLocationIntroHtml() +
       '<div class="els-page">' +
+      '<h2 class="td-tls-section-title">1. Farm locations</h2>' +
       renderLocationSheetTable(ctx) +
+      renderGeoJsonSectionPlaceholder(pack) +
       '<p class="els-foot">' +
       traceabilityLocationFootHtml(ctx) +
       "</p></div>"
@@ -224,7 +263,9 @@
   };
 
   CIS.buildEudrAccompanyingLocationSheetHtml = function (pack) {
-    var body = CIS.buildTraceabilityLocationSheetBodyHtml(pack);
+    var body =
+      '<h1 class="td-tls-title">TRACEABILITY LOCATION SHEET</h1>' +
+      CIS.buildTraceabilityLocationSheetBodyHtml(pack);
     return (
       "<!DOCTYPE html><html><head><meta charset=\"utf-8\"/>" +
       "<title>Traceability Location Sheet</title>" +
