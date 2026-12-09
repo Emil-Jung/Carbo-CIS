@@ -980,7 +980,7 @@
       var table = ui.el("table", { class: "data" });
       table.innerHTML =
         "<thead><tr>" +
-        "<th>Container</th><th>FCL</th><th>Booking ref</th><th>Product</th><th>Loading date</th><th>Yard</th>" +
+        "<th>Container</th><th>Carrier seal</th><th>FCL</th><th>Booking ref</th><th>Product</th><th>Loading date</th><th>Yard</th>" +
         "<th>Loaded</th><th>Status</th><th>Released</th><th></th>" +
         "</tr></thead>";
       var tbody = ui.el("tbody");
@@ -989,6 +989,7 @@
         var tr = ui.el("tr");
         tr.innerHTML =
           "<td><strong>" + ui.escape(c.container_number) + "</strong></td>" +
+          "<td>" + ui.escape(c.carrier_seal_number || "—") + "</td>" +
           "<td>" + ui.escape(c.fcl_number || "—") + "</td>" +
           "<td>" + ui.escape(c.booking_ref || "—") + "</td>" +
           "<td>" + ui.escape(productCellText(c)) + "</td>" +
