@@ -109,8 +109,6 @@
 
     var containerPreview = ui.el("div", { class: "td-doc-preview muted" }, ["Choose a container."]);
     sharedSection.appendChild(containerPreview);
-    container.appendChild(sharedSection);
-
     toggleClosed.addEventListener("click", function () {
       includeClosed = !includeClosed;
       toggleClosed.textContent = includeClosed
@@ -263,7 +261,41 @@
       class: "error-box td-doc-sheet-action-msg td-doc-action-error--hidden",
     }, [""]);
     loadSheetCard.appendChild(loadSheetMsg);
+
+    var ddsHost = ui.el("div", { class: "td-doc-dds-mount" });
+    container.appendChild(sharedSection);
+    container.appendChild(ddsHost);
     container.appendChild(loadSheetCard);
+
+    var docShared = {
+      ui: ui,
+      useSharedContainerPicker: true,
+      getContainers: function () {
+        return containers;
+      },
+      getSharedContainerId: function () {
+        return selectedContainerId;
+      },
+      onSharedContainerChange: function (fn) {
+        if (typeof fn === "function") sharedContainerListeners.push(fn);
+      },
+      onContainersReloaded: function (fn) {
+        CIS._tdDocOnContainersLoaded = fn;
+      },
+      onDdsStatus: function (text, isError) {
+        setStatus(text, !!isError);
+      },
+    };
+
+    if (CIS.mountEudrDdsEditor) {
+      CIS.mountEudrDdsEditor(ddsHost, ctx, docShared);
+    } else {
+      ddsHost.appendChild(
+        ui.el("p", { class: "error-box" }, [
+          "EUDR editor module failed to load — hard-refresh CIS (Ctrl+F5).",
+        ])
+      );
+    }
 
     function setLoadSheetMsg(text) {
       loadSheetMsg.textContent = text || "";
@@ -367,23 +399,7 @@
     }
 
     await loadContainers();
-
-    if (CIS.mountEudrDdsEditor) {
-      CIS.mountEudrDdsEditor(container, ctx, {
-        ui: ui,
-        containers: containers,
-        useSharedContainerPicker: true,
-        getSharedContainerId: function () {
-          return selectedContainerId;
-        },
-        onSharedContainerChange: function (fn) {
-          if (typeof fn === "function") sharedContainerListeners.push(fn);
-        },
-        onContainersReloaded: function (fn) {
-          CIS._tdDocOnContainersLoaded = fn;
-        },
-      });
-    }
+    notifySharedContainerChange();
   }
 
   CIS.modules.push({

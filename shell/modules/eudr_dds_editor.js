@@ -46,7 +46,10 @@
 
   CIS.mountEudrDdsEditor = function (container, ctx, shared) {
     var ui = shared.ui || CIS.ui;
-    var containers = shared.containers || [];
+    function containerList() {
+      if (typeof shared.getContainers === "function") return shared.getContainers() || [];
+      return shared.containers || [];
+    }
 
     var useSharedPicker = !!shared.useSharedContainerPicker;
     var mode = useSharedPicker ? MODE_SINGLE : MODE_BOOKING;
@@ -131,14 +134,14 @@
       var keep = containerSelect.value;
       containerSelect.innerHTML = "";
       containerSelect.appendChild(ui.el("option", { value: "" }, ["Choose container…"]));
-      containers.forEach(function (c) {
+      containerList().forEach(function (c) {
         containerSelect.appendChild(
           ui.el("option", { value: c.id }, [
             (c.container_number || "—") + (c.booking_ref ? " · " + c.booking_ref : ""),
           ])
         );
       });
-      if (keep && containers.some(function (c) { return c.id === keep; })) {
+      if (keep && containerList().some(function (c) { return c.id === keep; })) {
         containerSelect.value = keep;
       }
     }
@@ -297,7 +300,7 @@
       }
       list.forEach(function (s) {
         var li = ui.el("li", { class: "td-doc-eudr-statement-item" });
-        var label = CIS.resolveEudrStatementListTitle(s, containers);
+        var label = CIS.resolveEudrStatementListTitle(s, containerList());
         var meta =
           (s.status || "draft") +
           " · " +
@@ -414,7 +417,7 @@
       scopeSnapshot = rec.scope_snapshot || null;
       statementTitle =
         (rec && rec.title && String(rec.title).trim()) ||
-        CIS.resolveEudrStatementListTitle(rec, containers);
+        CIS.resolveEudrStatementListTitle(rec, containerList());
       fields = Object.assign(CIS.eudrDdsDefaultFields(), (rec && rec.fields) || {});
 
       if (mode === MODE_BOOKING) {
@@ -484,7 +487,7 @@
         });
       } catch (e) {
         var seen = {};
-        containers.forEach(function (c) {
+        containerList().forEach(function (c) {
           var ref = (c.booking_ref || "").trim();
           if (!ref || seen[ref]) return;
           seen[ref] = true;
@@ -621,8 +624,19 @@
       }
     });
 
+    function containerLabelForId(cid) {
+      var row = containerList().find(function (c) {
+        return c.id === cid;
+      });
+      return (row && row.container_number) || cid || "container";
+    }
+
     async function applySharedContainerId(id) {
-      if (!useSharedPicker || mode !== MODE_SINGLE) return;
+      if (!useSharedPicker) return;
+      if (mode !== MODE_SINGLE) {
+        mode = MODE_SINGLE;
+        applyModeUi();
+      }
       containerId = id || "";
       containerSelect.value = containerId;
       if (!containerId) {
@@ -635,28 +649,35 @@
         await refreshSavedList();
         return;
       }
-      if (statementId) {
-        saveState.textContent =
-          "Container changed — open a saved statement or create new and reload fields.";
+      if (containerId === lastAutoLoadedContainerId && !statementId) {
         await refreshSavedList();
         return;
       }
-      if (containerId === lastAutoLoadedContainerId) {
-        await refreshSavedList();
-        return;
-      }
-      resetEditorSelection();
-      containerId = id;
-      containerSelect.value = id;
+      statementId = "";
+      statementTitle = "";
+      scopeSnapshot = null;
+      containerIds = [];
       setActionMsg("");
-      saveState.textContent = "Loading suggested fields for selected container…";
+      saveState.textContent =
+        "Loading EU due diligence fields for " + containerLabelForId(containerId) + "…";
       btnLoadSuggested.disabled = true;
       try {
         await loadSuggestedFields();
         await refreshSavedList();
+        saveState.textContent =
+          "Fields loaded for " +
+          containerLabelForId(containerId) +
+          " — review, then Save statement.";
+        if (typeof shared.onDdsStatus === "function") {
+          shared.onDdsStatus("", false);
+        }
       } catch (e) {
-        setActionMsg("Could not load suggested fields: " + (e.message || e));
-        saveState.textContent = "Select a container or use Load suggested fields.";
+        var msg = "Could not load EU due diligence fields: " + (e.message || e);
+        setActionMsg(msg);
+        saveState.textContent = "Choose a container above, or use Load suggested fields.";
+        if (typeof shared.onDdsStatus === "function") {
+          shared.onDdsStatus(msg, true);
+        }
       } finally {
         btnLoadSuggested.disabled = false;
       }
@@ -691,7 +712,7 @@
               scopeSnapshot: scopeSnapshot,
               fields: fields,
               containerId: containerId,
-              containers: containers,
+              containers: containerList(),
             }),
           status: "draft",
         };
@@ -711,7 +732,7 @@
         updateSaveButtonLabel();
         saveState.textContent =
           "Saved · " +
-          (rec.title || CIS.resolveEudrStatementListTitle(rec, containers)) +
+          (rec.title || CIS.resolveEudrStatementListTitle(rec, containerList())) +
           " — see Saved statements below.";
         try {
           await refreshSavedList();
@@ -780,7 +801,6 @@
 
     if (typeof shared.onContainersReloaded === "function") {
       shared.onContainersReloaded(function (fresh) {
-        containers = fresh || [];
         paintEudrContainerOptions();
         if (useSharedPicker && typeof shared.getSharedContainerId === "function") {
           applySharedContainerId(shared.getSharedContainerId());
@@ -793,12 +813,9 @@
         applySharedContainerId(id);
       });
     }
-    if (useSharedPicker && typeof shared.getSharedContainerId === "function") {
-      var initialId = shared.getSharedContainerId();
-      if (initialId) applySharedContainerId(initialId);
-      else {
-        saveState.textContent = "Choose a container above for the EU due diligence statement.";
-      }
+
+    if (useSharedPicker) {
+      saveState.textContent = "Choose a container above for the EU due diligence statement.";
     }
   };
 })();
