@@ -48,7 +48,9 @@
     var ui = shared.ui || CIS.ui;
     var containers = shared.containers || [];
 
-    var mode = MODE_BOOKING;
+    var useSharedPicker = !!shared.useSharedContainerPicker;
+    var mode = useSharedPicker ? MODE_SINGLE : MODE_BOOKING;
+    var lastAutoLoadedContainerId = "";
     var fields = CIS.eudrDdsDefaultFields();
     var statementId = "";
     var containerId = "";
@@ -63,7 +65,7 @@
       "aria-labelledby": "td-doc-eudr-title",
     });
     section.appendChild(
-      ui.el("p", { class: "td-doc-doc-card__tag" }, ["Document 3 · EUDR / regulatory"])
+      ui.el("p", { class: "td-doc-doc-card__tag" }, ["Document 2 · EUDR / EU"])
     );
     section.appendChild(
       ui.el("h3", { class: "td-doc-doc-card__title", id: "td-doc-eudr-title" }, [
@@ -72,12 +74,13 @@
     );
     section.appendChild(
       ui.el("p", { class: "td-doc-doc-card__purpose" }, [
-        "Formal EU due diligence declaration — not the operational load sheet or the traceability spreadsheet. ",
-        "Scope by ",
+        "EU due diligence declaration (all EU consignments) — not the load sheet. ",
+        useSharedPicker
+          ? "Uses the container selected above; fields load when you pick a container. "
+          : "",
+        "Or scope by ",
         ui.el("strong", {}, ["booking reference"]),
-        " (several FCLs) or one ",
-        ui.el("strong", {}, ["container"]),
-        ", then save, preview or PDF.",
+        " for several FCLs on one statement.",
       ])
     );
 
@@ -88,11 +91,21 @@
 
     var modeRow = ui.el("div", { class: "td-doc-doc-row td-doc-eudr-mode-row" });
     var modeBooking = ui.el("label", { class: "td-doc-eudr-mode-opt" }, [
-      ui.el("input", { type: "radio", name: "eudr-dds-mode", value: MODE_BOOKING, checked: "checked" }),
+      ui.el("input", {
+        type: "radio",
+        name: "eudr-dds-mode",
+        value: MODE_BOOKING,
+        checked: useSharedPicker ? null : "checked",
+      }),
       " Booking reference",
     ]);
     var modeSingle = ui.el("label", { class: "td-doc-eudr-mode-opt" }, [
-      ui.el("input", { type: "radio", name: "eudr-dds-mode", value: MODE_SINGLE }),
+      ui.el("input", {
+        type: "radio",
+        name: "eudr-dds-mode",
+        value: MODE_SINGLE,
+        checked: useSharedPicker ? "checked" : null,
+      }),
       " Single container",
     ]);
     modeRow.appendChild(modeBooking);
@@ -130,12 +143,19 @@
       }
     }
     paintEudrContainerOptions();
-    singlePanel.appendChild(
-      ui.el("label", { class: "ct-field td-doc-field" }, [
-        ui.el("span", { class: "ct-field-label" }, ["Container"]),
-        containerSelect,
-      ])
-    );
+    var singleContainerField = ui.el("label", { class: "ct-field td-doc-field" }, [
+      ui.el("span", { class: "ct-field-label" }, ["Container"]),
+      containerSelect,
+    ]);
+  if (useSharedPicker) {
+      singleContainerField.classList.add("td-doc-eudr-single-picker--shared");
+      singlePanel.appendChild(
+        ui.el("p", { class: "muted td-doc-eudr-shared-container-hint" }, [
+          "Same container as “Choose container” above. Suggested DDS fields load automatically when you select a container.",
+        ])
+      );
+    }
+    singlePanel.appendChild(singleContainerField);
 
     section.appendChild(bookingPanel);
     section.appendChild(singlePanel);
@@ -563,38 +583,84 @@
         : "Unsaved new statement.";
     });
 
+    async function loadSuggestedFields() {
+      if (mode === MODE_BOOKING) {
+        if (!bookingRef) throw new Error("Choose a booking reference first.");
+        var bData = await ctx.api.traceability(
+          "/containers/eudr-dds-booking-defaults?booking_ref=" +
+            encodeURIComponent(bookingRef)
+        );
+        fields = Object.assign(CIS.eudrDdsDefaultFields(), (bData && bData.fields) || {});
+        containerIds = (bData && bData.container_ids) || [];
+        scopeSnapshot = (bData && bData.scope_snapshot) || null;
+      } else {
+        if (!containerId) throw new Error("Choose a container first.");
+        var cData = await ctx.api.traceability(
+          "/containers/" + encodeURIComponent(containerId) + "/eudr-dds-defaults"
+        );
+        fields = Object.assign(CIS.eudrDdsDefaultFields(), (cData && cData.fields) || {});
+        containerIds = (cData && cData.container_ids) || [containerId];
+        scopeSnapshot = (cData && cData.scope_snapshot) || null;
+        lastAutoLoadedContainerId = containerId;
+      }
+      statementId = "";
+      paintFields();
+      paintScopeSummary();
+      saveState.textContent = "Suggested fields loaded — review and Save statement.";
+    }
+
     btnLoadSuggested.addEventListener("click", async function () {
       setActionMsg("");
       btnLoadSuggested.disabled = true;
       try {
-        if (mode === MODE_BOOKING) {
-          if (!bookingRef) throw new Error("Choose a booking reference first.");
-          var bData = await ctx.api.traceability(
-            "/containers/eudr-dds-booking-defaults?booking_ref=" +
-              encodeURIComponent(bookingRef)
-          );
-          fields = Object.assign(CIS.eudrDdsDefaultFields(), (bData && bData.fields) || {});
-          containerIds = (bData && bData.container_ids) || [];
-          scopeSnapshot = (bData && bData.scope_snapshot) || null;
-        } else {
-          if (!containerId) throw new Error("Choose a container first.");
-          var cData = await ctx.api.traceability(
-            "/containers/" + encodeURIComponent(containerId) + "/eudr-dds-defaults"
-          );
-          fields = Object.assign(CIS.eudrDdsDefaultFields(), (cData && cData.fields) || {});
-          containerIds = (cData && cData.container_ids) || [containerId];
-          scopeSnapshot = (cData && cData.scope_snapshot) || null;
-        }
-        statementId = "";
-        paintFields();
-        paintScopeSummary();
-        saveState.textContent = "Suggested fields loaded — review and Save statement.";
+        await loadSuggestedFields();
       } catch (e) {
         setActionMsg("Could not load suggested fields: " + (e.message || e));
       } finally {
         btnLoadSuggested.disabled = false;
       }
     });
+
+    async function applySharedContainerId(id) {
+      if (!useSharedPicker || mode !== MODE_SINGLE) return;
+      containerId = id || "";
+      containerSelect.value = containerId;
+      if (!containerId) {
+        lastAutoLoadedContainerId = "";
+        resetEditorSelection();
+        scopeSnapshot = null;
+        containerIds = [];
+        paintScopeSummary();
+        saveState.textContent = "Choose a container above for the EU due diligence statement.";
+        await refreshSavedList();
+        return;
+      }
+      if (statementId) {
+        saveState.textContent =
+          "Container changed — open a saved statement or create new and reload fields.";
+        await refreshSavedList();
+        return;
+      }
+      if (containerId === lastAutoLoadedContainerId) {
+        await refreshSavedList();
+        return;
+      }
+      resetEditorSelection();
+      containerId = id;
+      containerSelect.value = id;
+      setActionMsg("");
+      saveState.textContent = "Loading suggested fields for selected container…";
+      btnLoadSuggested.disabled = true;
+      try {
+        await loadSuggestedFields();
+        await refreshSavedList();
+      } catch (e) {
+        setActionMsg("Could not load suggested fields: " + (e.message || e));
+        saveState.textContent = "Select a container or use Load suggested fields.";
+      } finally {
+        btnLoadSuggested.disabled = false;
+      }
+    }
 
     btnSave.addEventListener("click", async function () {
       if (mode === MODE_BOOKING && !bookingRef) {
@@ -716,7 +782,23 @@
       shared.onContainersReloaded(function (fresh) {
         containers = fresh || [];
         paintEudrContainerOptions();
+        if (useSharedPicker && typeof shared.getSharedContainerId === "function") {
+          applySharedContainerId(shared.getSharedContainerId());
+        }
       });
+    }
+
+    if (useSharedPicker && typeof shared.onSharedContainerChange === "function") {
+      shared.onSharedContainerChange(function (id) {
+        applySharedContainerId(id);
+      });
+    }
+    if (useSharedPicker && typeof shared.getSharedContainerId === "function") {
+      var initialId = shared.getSharedContainerId();
+      if (initialId) applySharedContainerId(initialId);
+      else {
+        saveState.textContent = "Choose a container above for the EU due diligence statement.";
+      }
     }
   };
 })();

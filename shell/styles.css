@@ -4013,6 +4013,14 @@ tr.fleet-row-soon td { background: rgba(217, 119, 6, 0.06); }
 .td-doc-eudr-mode-panel--hidden {
   display: none;
 }
+.td-doc-eudr-single-picker--shared {
+  display: none;
+}
+.td-doc-eudr-shared-container-hint {
+  margin: 0 0 0.65rem;
+  font-size: 12px;
+  max-width: min(720px, 96vw);
+}
 .td-doc-eudr-scope-summary {
   margin: 0.75rem 0 1rem;
   max-width: min(900px, 96vw);

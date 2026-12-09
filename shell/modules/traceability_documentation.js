@@ -21,6 +21,7 @@
     var ui = CIS.ui;
     var containers = [];
     var selectedContainerId = "";
+    var sharedContainerListeners = [];
 
     container.className = "module-content td-doc-host";
     if (ctx.applyModuleFloatNavPadding) ctx.applyModuleFloatNavPadding(container);
@@ -44,9 +45,9 @@
       },
       {
         doc: "eudr",
-        title: "2 — EUDR declaration",
+        title: "2 — EUDR declaration (EU consignments)",
         text:
-          "Due Diligence Statement (DDS): formal EU regulatory declaration by booking or container, with save, PDF and print — not a bag-by-bag load list.",
+          "Due Diligence Statement (DDS) for EU shipments: uses the same container as document 1 (fields load automatically). Booking scope remains available for multi-FCL bookings.",
       },
     ].forEach(function (card) {
       var el = ui.el("div", {
@@ -92,7 +93,7 @@
     );
     sharedSection.appendChild(
       ui.el("p", { class: "muted td-doc-shared-picker__hint" }, [
-        "Used for the two-page container PDF. The EUDR due diligence statement (document 2) uses its own booking or container scope below.",
+        "One choice for both documents: the two-page container PDF and the EU Due Diligence Statement (document 2) use this container and load its fields automatically.",
       ])
     );
     sharedSection.appendChild(toggleClosed);
@@ -146,6 +147,17 @@
       selectedContainerId = containerSelect.value;
       paintContainerPreview();
       syncDocButtons();
+      notifySharedContainerChange();
+    }
+
+    function notifySharedContainerChange() {
+      sharedContainerListeners.forEach(function (fn) {
+        try {
+          fn(selectedContainerId);
+        } catch (e) {
+          /* ignore listener errors */
+        }
+      });
     }
 
     function paintContainerPreview() {
@@ -181,6 +193,7 @@
       paintContainerPreview();
       syncDocButtons();
       setLoadSheetMsg("");
+      notifySharedContainerChange();
     });
 
     function showBusyModal(title, initialMessage) {
@@ -359,6 +372,13 @@
       CIS.mountEudrDdsEditor(container, ctx, {
         ui: ui,
         containers: containers,
+        useSharedContainerPicker: true,
+        getSharedContainerId: function () {
+          return selectedContainerId;
+        },
+        onSharedContainerChange: function (fn) {
+          if (typeof fn === "function") sharedContainerListeners.push(fn);
+        },
         onContainersReloaded: function (fn) {
           CIS._tdDocOnContainersLoaded = fn;
         },
