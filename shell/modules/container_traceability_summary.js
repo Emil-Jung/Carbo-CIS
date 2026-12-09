@@ -50,22 +50,24 @@
 
   function sheetStyles() {
     return (
-      "@page{size:A4 portrait;margin:12mm}" +
+      "@page td-landscape{size:A4 landscape;margin:10mm 12mm}" +
+      "body.td-trace-loc-doc,section.td-trace-loc-page{page:td-landscape}" +
       "body{font-family:Calibri,Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:0;padding:0}" +
-      ".els-page{width:186mm;margin:0 auto;padding:2mm 0;box-sizing:border-box}" +
+      "body.td-trace-loc-doc,section.td-trace-loc-page{box-sizing:border-box;width:100%;max-width:275mm;margin:0 auto}" +
+      ".els-page{width:100%;max-width:275mm;margin:0 auto;padding:2mm 0;box-sizing:border-box}" +
       "table.els-sheet{width:100%;border-collapse:collapse;table-layout:fixed}" +
-      "table.els-sheet td,table.els-sheet th{border:1px solid #000;padding:4px 5px;vertical-align:top;font-size:9.5pt;line-height:1.35}" +
-      "table.els-sheet th{font-weight:700;text-align:center;background:#fff;font-size:9pt;padding:4px 4px}" +
-      "colgroup .els-col-lbl{width:10%}" +
-      "colgroup .els-col-ref{width:12%}" +
-      "colgroup .els-col-supplier{width:30%}" +
-      "colgroup .els-col-farm{width:28%}" +
-      "colgroup .els-col-lat{width:10%}" +
-      "colgroup .els-col-lon{width:10%}" +
-      "td.els-lbl{font-weight:700;font-size:7.5pt;line-height:1.2}" +
-      "td.els-ref{font-size:8pt;word-wrap:break-word;overflow-wrap:break-word}" +
+      "table.els-sheet td,table.els-sheet th{border:1px solid #000;padding:4px 6px;vertical-align:top;font-size:9.5pt;line-height:1.35}" +
+      "table.els-sheet th{font-weight:700;text-align:center;background:#fff;font-size:9pt;padding:4px 5px}" +
+      "colgroup .els-col-lbl{width:8%}" +
+      "colgroup .els-col-ref{width:13%}" +
+      "colgroup .els-col-supplier{width:25%}" +
+      "colgroup .els-col-farm{width:25%}" +
+      "colgroup .els-col-lat{width:14%}" +
+      "colgroup .els-col-lon{width:15%}" +
+      "td.els-lbl{font-weight:700;font-size:8pt;line-height:1.25}" +
+      "td.els-ref{font-size:8.5pt;word-wrap:break-word;overflow-wrap:break-word}" +
       "td.els-supplier,td.els-farm{word-wrap:break-word;overflow-wrap:break-word;hyphens:auto}" +
-      "td.els-num{text-align:right;font-variant-numeric:tabular-nums;font-size:8pt;white-space:nowrap}" +
+      "td.els-num{text-align:right;font-variant-numeric:tabular-nums;font-size:9pt;white-space:nowrap;padding-left:6px;padding-right:8px;overflow:visible}" +
       ".els-foot{margin-top:10px;font-size:8.5pt;color:#444;line-height:1.4}" +
       ".els-warn{color:#8a4b00}" +
       "h1.td-tls-title{font-size:12pt;font-weight:700;text-align:center;margin:0 0 8px;letter-spacing:0.04em;}" +
@@ -259,9 +261,10 @@
   function traceabilityLocationSheetExtraStyles() {
     return (
       "h1.td-tls-title{font-size:12pt;font-weight:700;text-align:center;margin:0 0 10px;letter-spacing:0.04em;}" +
-      ".td-trace-loc-page{page-break-before:always;page-break-after:auto;box-sizing:border-box;width:100%;max-width:190mm;margin:0 auto;}" +
+      ".td-trace-loc-page{page:td-landscape;page-break-before:always;page-break-after:auto;box-sizing:border-box;width:100%;max-width:275mm;margin:0 auto;}" +
       ".cm-doc-bundle .cm-sheet-page{page-break-after:always;}" +
-      ".cm-doc-bundle .cm-sheet-page:last-of-type{page-break-after:always;}"
+      ".cm-doc-bundle .cm-sheet-page:last-of-type{page-break-after:always;}" +
+      "@media print{section.td-trace-loc-page,body.td-trace-loc-doc{page:td-landscape}}"
     );
   }
 
@@ -308,14 +311,17 @@
 
   CIS.buildEudrAccompanyingLocationSheetHtml = function (pack) {
     var body =
+      '<section class="td-trace-loc-page">' +
       '<h1 class="td-tls-title">TRACEABILITY LOCATION SHEET</h1>' +
-      CIS.buildTraceabilityLocationSheetBodyHtml(pack);
+      CIS.buildTraceabilityLocationSheetBodyHtml(pack) +
+      "</section>";
     return (
       "<!DOCTYPE html><html><head><meta charset=\"utf-8\"/>" +
       "<title>Traceability Location Sheet</title>" +
       "<style>" +
       sheetStyles() +
-      "</style></head><body>" +
+      traceabilityLocationSheetExtraStyles() +
+      "</style></head><body class=\"td-trace-loc-doc\">" +
       body +
       "</body></html>"
     );

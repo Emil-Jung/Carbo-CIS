@@ -413,10 +413,10 @@
 
   function sheetStyles() {
     return (
-      "@page{size:A4 portrait;margin:10mm;}" +
+      "@page cm-portrait{size:A4 portrait;margin:10mm;}" +
       "html,body{margin:0;padding:0;background:#fff;color:#000;}" +
       "body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.25;}" +
-      ".cm-sheet-page{box-sizing:border-box;width:100%;max-width:190mm;margin:0 auto;padding:0;page-break-after:always;page-break-inside:avoid;}" +
+      ".cm-sheet-page{box-sizing:border-box;width:100%;max-width:190mm;margin:0 auto;padding:0;page:cm-portrait;page-break-after:always;page-break-inside:avoid;}" +
       ".cm-sheet-page:last-child{page-break-after:auto;}" +
       "h1.cm-title{font-size:13pt;font-weight:700;text-align:center;margin:0 0 6px;letter-spacing:0.06em;}" +
       "h2.cm-cont{font-size:10pt;font-weight:700;text-align:center;margin:0 0 8px;}" +
