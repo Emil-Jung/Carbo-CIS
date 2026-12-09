@@ -447,6 +447,7 @@
 
     var details =
       detailRow("CONTAINER", sheetBookingContainerRef(h)) +
+      detailRow("CARRIER SEAL", h.carrier_seal_number || "") +
       detailRow("FCL", sheetFclOnly(h)) +
       detailRow("DELIVERY NOTE", h.delivery_note || "") +
       detailRow("SHIPPING LINE", h.transporter || "") +

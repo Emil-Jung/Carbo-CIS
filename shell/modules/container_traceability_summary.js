@@ -74,10 +74,14 @@
     var containerNumber = String(
       header.container_number || cont.container_number || ""
     ).trim();
+    var carrierSealNumber = String(
+      header.carrier_seal_number || cont.carrier_seal_number || ""
+    ).trim();
     var fclNumber = String(header.fcl_number || cont.fcl_number || "").trim();
     var producers = sortProducers(cont.producers || []);
     return {
       containerNumber: containerNumber,
+      carrierSealNumber: carrierSealNumber,
       fclNumber: fclNumber,
       producers: producers,
     };
@@ -126,6 +130,13 @@
     }
 
     html +=
+      "<tr>" +
+      '<td class="els-lbl">Carrier Seal</td>' +
+      '<td class="els-ref">' +
+      esc(ctx.carrierSealNumber || "—") +
+      "</td>" +
+      "<td></td><td></td><td></td><td></td>" +
+      "</tr>" +
       "<tr>" +
       '<td class="els-lbl">FCL Number</td>' +
       '<td class="els-ref">' +
@@ -215,6 +226,7 @@
         );
       });
     }
+    lines.push(q("Carrier Seal") + "," + q(ctx.carrierSealNumber));
     lines.push(q("FCL Number") + "," + q(ctx.fclNumber));
     return lines.join("\r\n");
   };
