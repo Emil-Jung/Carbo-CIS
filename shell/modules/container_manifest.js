@@ -3,9 +3,11 @@
   "use strict";
   var CIS = (window.CIS = window.CIS || {});
 
-  /** Max bags per container ~48; one A4 page = two columns × 25 rows. */
+  /** Max loaded lines per A4 page — two columns, fill left then right (25 + 25). */
   var ENTRIES_PER_PAGE = 50;
   var ROWS_PER_COLUMN = 25;
+  /** Blank ITEMS rows on the last page only (manual corrections at the yard). */
+  var MANUAL_CORRECTION_ROWS = 4;
 
   function esc(s) {
     if (s == null) return "";
@@ -239,6 +241,7 @@
     return [];
   };
 
+  /** Sheet lines = bags currently in_container for this container (Bags Status drill); manifest lines only if drill is empty. */
   CIS.prepareContainerSheetManifest = async function (api, manifest) {
     if (!manifest || !manifest.header) {
       throw new Error("No manifest data for container sheet.");
@@ -275,16 +278,22 @@
     return pages;
   }
 
-  function splitHalves(pageEntries) {
-    var page = pageEntries.slice(0, ENTRIES_PER_PAGE);
-    var n = page.length;
+  function splitHalves(pageEntries, isLastPage) {
+    var items = pageEntries.slice(0, ENTRIES_PER_PAGE);
+    var stream = items.slice();
+    if (isLastPage) {
+      for (var m = 0; m < MANUAL_CORRECTION_ROWS; m++) stream.push(null);
+    }
+    var n = stream.length;
     if (!n) {
       return { left: [], right: [], leftLen: 0, rowCount: 0 };
     }
-    var leftLen = Math.min(ROWS_PER_COLUMN, Math.ceil(n / 2));
-    var left = page.slice(0, leftLen);
-    var right = page.slice(leftLen, leftLen + ROWS_PER_COLUMN);
-    var rowCount = Math.min(ROWS_PER_COLUMN, Math.max(left.length, right.length));
+    /** First column runs to the bottom (25 rows) before the second column starts. */
+    var leftLen = Math.min(ROWS_PER_COLUMN, n);
+    var rightCap = isLastPage ? ROWS_PER_COLUMN + MANUAL_CORRECTION_ROWS : ROWS_PER_COLUMN;
+    var left = stream.slice(0, leftLen);
+    var right = stream.slice(leftLen, leftLen + rightCap);
+    var rowCount = Math.max(left.length, right.length);
     while (left.length < rowCount) left.push(null);
     while (right.length < rowCount) right.push(null);
     return { left: left, right: right, leftLen: leftLen, rowCount: rowCount };
@@ -406,27 +415,27 @@
     return (
       "@page{size:A4 portrait;margin:10mm;}" +
       "html,body{margin:0;padding:0;background:#fff;color:#000;}" +
-      "body{font-family:Arial,Helvetica,sans-serif;font-size:9pt;line-height:1.2;}" +
+      "body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.25;}" +
       ".cm-sheet-page{box-sizing:border-box;width:100%;max-width:190mm;margin:0 auto;padding:0;page-break-after:always;page-break-inside:avoid;}" +
       ".cm-sheet-page:last-child{page-break-after:auto;}" +
-      "h1.cm-title{font-size:12pt;font-weight:700;text-align:center;margin:0 0 6px;letter-spacing:0.06em;}" +
-      "h2.cm-cont{font-size:9pt;font-weight:700;text-align:center;margin:0 0 8px;}" +
+      "h1.cm-title{font-size:13pt;font-weight:700;text-align:center;margin:0 0 6px;letter-spacing:0.06em;}" +
+      "h2.cm-cont{font-size:10pt;font-weight:700;text-align:center;margin:0 0 8px;}" +
       "table.cm-head{width:100%;border-collapse:collapse;margin-bottom:6px;table-layout:fixed;}" +
-      "table.cm-head th,table.cm-head td{border:1px solid #000;padding:4px 6px;vertical-align:top;font-size:8pt;line-height:1.25;word-wrap:break-word;overflow-wrap:break-word;}" +
+      "table.cm-head th,table.cm-head td{border:1px solid #000;padding:4px 6px;vertical-align:top;font-size:9pt;line-height:1.3;word-wrap:break-word;overflow-wrap:break-word;}" +
       "table.cm-head th{font-weight:700;text-align:left;background:#fff;width:33.33%;}" +
       "table.cm-head td{min-height:1.4em;}" +
       ".cm-details{border:1px solid #000;margin-bottom:6px;}" +
-      ".cm-detail-row{display:flex;border-bottom:1px solid #000;min-height:22px;align-items:flex-start;}" +
+      ".cm-detail-row{display:flex;border-bottom:1px solid #000;min-height:24px;align-items:flex-start;}" +
       ".cm-detail-row:last-child{border-bottom:0;}" +
-      ".cm-detail-lbl{flex:0 0 32%;font-weight:700;font-size:8pt;padding:4px 6px;border-right:1px solid #000;line-height:1.25;}" +
-      ".cm-detail-val{flex:1;padding:4px 6px;font-size:8pt;min-height:1.2em;line-height:1.25;word-wrap:break-word;overflow-wrap:break-word;}" +
-      ".cm-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40mm;gap:5px;align-items:flex-start;}" +
-      "table.cm-load{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #000;}" +
-      "table.cm-load th,table.cm-load td{border:1px solid #000;padding:2px 4px;vertical-align:middle;font-size:7pt;line-height:1.2;}" +
-      "table.cm-load th{font-weight:700;text-align:center;background:#fff;padding:3px 4px;}" +
+      ".cm-detail-lbl{flex:0 0 32%;font-weight:700;font-size:9pt;padding:4px 6px;border-right:1px solid #000;line-height:1.3;}" +
+      ".cm-detail-val{flex:1;padding:4px 6px;font-size:9pt;min-height:1.2em;line-height:1.3;word-wrap:break-word;overflow-wrap:break-word;}" +
+      ".cm-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40mm;gap:5px;align-items:stretch;}" +
+      "table.cm-load{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #000;height:100%;}" +
+      "table.cm-load th,table.cm-load td{border:1px solid #000;padding:3px 4px;vertical-align:top;font-size:8.5pt;line-height:1.3;}" +
+      "table.cm-load th{font-weight:700;text-align:center;background:#fff;padding:4px 4px;}" +
       "table.cm-load td.cm-nr,table.cm-load th.cm-nr{width:7mm;text-align:center;white-space:nowrap;}" +
       "table.cm-load td.cm-w,table.cm-load th.cm-w{width:11mm;text-align:right;padding-right:4px;white-space:nowrap;}" +
-      "table.cm-load td.cm-supplier{font-size:6.5pt;line-height:1.15;word-wrap:break-word;overflow-wrap:break-word;padding:2px 3px;}" +
+      "table.cm-load td.cm-supplier{font-size:8pt;line-height:1.25;word-wrap:break-word;overflow-wrap:break-word;padding:3px 4px;}" +
       ".cm-side{font-size:8pt;align-self:start;}" +
       ".cm-side-title{font-weight:700;text-align:center;margin:0 0 4px;font-size:8pt;letter-spacing:0.03em;}" +
       "table.cm-totals{width:100%;border-collapse:collapse;margin-top:0;border:1px solid #000;table-layout:fixed;}" +
@@ -447,7 +456,8 @@
         ? String(opts.bookingRef).trim()
         : h.booking_ref || "";
     var pageBase = pageIndex * ENTRIES_PER_PAGE;
-    var halves = splitHalves(pageEntries);
+    var isLastPage = pageIndex === pageCount - 1;
+    var halves = splitHalves(pageEntries, isLastPage);
     var continued = pageIndex > 0 ? " (continued)" : "";
     var leftStartNr = pageBase + 1;
     var rightStartNr = pageBase + halves.leftLen + 1;

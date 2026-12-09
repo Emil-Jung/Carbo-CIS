@@ -51,11 +51,11 @@
   function sheetStyles() {
     return (
       "@page{size:A4 portrait;margin:12mm}" +
-      "body{font-family:Calibri,Arial,Helvetica,sans-serif;font-size:9pt;color:#000;margin:0;padding:0}" +
+      "body{font-family:Calibri,Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:0;padding:0}" +
       ".els-page{width:186mm;margin:0 auto;padding:2mm 0;box-sizing:border-box}" +
       "table.els-sheet{width:100%;border-collapse:collapse;table-layout:fixed}" +
-      "table.els-sheet td,table.els-sheet th{border:1px solid #000;padding:3px 4px;vertical-align:top;font-size:8.5pt;line-height:1.25}" +
-      "table.els-sheet th{font-weight:700;text-align:center;background:#fff;font-size:8pt;padding:4px 3px}" +
+      "table.els-sheet td,table.els-sheet th{border:1px solid #000;padding:4px 5px;vertical-align:top;font-size:9.5pt;line-height:1.35}" +
+      "table.els-sheet th{font-weight:700;text-align:center;background:#fff;font-size:9pt;padding:4px 4px}" +
       "colgroup .els-col-lbl{width:10%}" +
       "colgroup .els-col-ref{width:12%}" +
       "colgroup .els-col-supplier{width:30%}" +
@@ -187,13 +187,6 @@
       '<td class="els-lbl">Carrier Seal</td>' +
       '<td class="els-ref">' +
       esc(ctx.carrierSealNumber || "—") +
-      "</td>" +
-      "<td></td><td></td><td></td><td></td>" +
-      "</tr>" +
-      "<tr>" +
-      '<td class="els-lbl">FCL Number</td>' +
-      '<td class="els-ref">' +
-      esc(ctx.fclNumber || "—") +
       "</td>" +
       "<td></td><td></td><td></td><td></td>" +
       "</tr></table>";
@@ -328,7 +321,6 @@
       });
     }
     lines.push(q("Carrier Seal") + "," + q(ctx.carrierSealNumber));
-    lines.push(q("FCL Number") + "," + q(ctx.fclNumber));
     return lines.join("\r\n");
   };
 

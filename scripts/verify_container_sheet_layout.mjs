@@ -61,13 +61,22 @@ const checks = [
   ["QTY in totals", html.includes("18576") && html.includes("QTY BAGS")],
   ["gross total loaded+tare", html.includes(String(18576 + 3840))],
   ["4-row totals table", (html.match(/class="cm-total-lbl"/g) || []).length === 4],
-  ["second column starts at NR 25", html.includes(">25<")],
+  ["second column starts at NR 26 (fill left column first)", html.includes(">26<")],
   [
-    "max 50 NR cells per page",
+    "last page includes four manual blank rows after bags",
     (() => {
-      const pages = Math.max(html.split("cm-sheet-page").length - 1, 1);
       const nrCells = [...html.matchAll(/<td class="cm-nr">(\d+)</g)].map((m) => +m[1]);
-      return nrCells.length / pages <= 50;
+      const maxNr = nrCells.length ? Math.max(...nrCells) : 0;
+      return maxNr === 48 + 4;
+    })(),
+  ],
+  [
+    "bag NR count unchanged (manual rows extra)",
+    (() => {
+      const filled = [...html.matchAll(/<td class="cm-supplier">([^<]+)</g)]
+        .map((m) => m[1].trim())
+        .filter((t) => t && t !== "&nbsp;");
+      return filled.length === 48;
     })(),
   ],
   ["LOADING DATE heading", html.includes("LOADING DATE")],
