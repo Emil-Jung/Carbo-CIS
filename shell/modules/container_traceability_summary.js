@@ -141,7 +141,7 @@
     }
     html +=
       '<p class="td-tls-section-desc">' +
-      "Please send for these files to " +
+      "Please send request for these files to " +
       esc(email) +
       "</p>";
     return html;
@@ -379,7 +379,7 @@
         lines.push(q(String(idx + 1) + ". " + fn));
       });
     }
-    lines.push(q("Please send for these files to " + geoEmail));
+    lines.push(q("Please send request for these files to " + geoEmail));
     return lines.join("\r\n");
   };
 
