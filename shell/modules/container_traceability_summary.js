@@ -72,7 +72,9 @@
       "p.td-tls-intro{margin:0 0 12px;font-size:9pt;line-height:1.45;color:#222;}" +
       "h2.td-tls-section-title{font-size:10pt;font-weight:700;margin:12px 0 6px;letter-spacing:0.02em;}" +
       "p.td-tls-section-desc{margin:0 0 8px;font-size:9pt;line-height:1.4;color:#333;}" +
-      "p.td-tls-placeholder{margin:0 0 8px;font-size:9pt;line-height:1.35;color:#555;font-style:italic;}"
+      "p.td-tls-placeholder{margin:0 0 8px;font-size:9pt;line-height:1.35;color:#555;font-style:italic;}" +
+      "ol.td-tls-geojson-list{margin:0 0 12px 1.35em;padding:0;font-size:9.5pt;line-height:1.45;}" +
+      "ol.td-tls-geojson-list li{margin:0 0 4px;}"
     );
   }
 
@@ -82,31 +84,65 @@
       "This page accompanies the container load sheet. " +
       "<strong>Section 1</strong> lists the farm location (GPS point) for each supplier and farm " +
       "represented in this container. " +
-      "<strong>Section 2</strong> will list GeoJSON files for harvest polygons within each farm " +
-      "boundary (camps from which charcoal was harvested); that list is not yet shown on this printout. " +
+      "<strong>Section 2</strong> lists GeoJSON <em>filenames</em> for harvest polygons associated with " +
+      "farms in this shipment (files are supplied on request — not attached to this printout). " +
       "Intended to support EU due diligence (EUDR, supply chain linkage, legality, supplier identification, " +
       "record retention) and UK due diligence (UKTR requirements, supply chain information sharing)." +
       "</p>"
     );
   }
 
-  function renderGeoJsonSectionPlaceholder(pack) {
-    var hint =
-      "GeoJSON filenames for camp polygons inside each farm boundary will be listed here when this " +
-      "section is enabled. Polygon files are separate from the farm point coordinates in section 1.";
-    if (pack && pack.geojson_bundle_available) {
-      hint +=
-        " A GeoJSON bundle may be downloaded separately from Traceability Documentation when available.";
-    }
-    return (
+  var GEOJSON_REQUEST_EMAIL = "fsc@carbonamibia.com.na";
+
+  function renderGeoJsonSection(pack) {
+    var info = (pack && pack.geojson_shipment_files) || {};
+    var files = info.filenames || [];
+    var email = String(info.request_email || GEOJSON_REQUEST_EMAIL).trim() || GEOJSON_REQUEST_EMAIL;
+    var html =
       '<h2 class="td-tls-section-title">2. Harvest polygons (GeoJSON)</h2>' +
       '<p class="td-tls-section-desc">' +
-      "Camp polygon GeoJSON files matching farms in this container (harvest areas within each farm boundary)." +
-      "</p>" +
-      '<p class="td-tls-placeholder">' +
-      esc(hint) +
-      "</p>"
-    );
+      "GeoJSON files of the associated harvesting area / polygons of farms listed in this shipment are:" +
+      "</p>";
+    if (!info.library_configured) {
+      html +=
+        '<p class="td-tls-placeholder">' +
+        esc(
+          "GeoJSON filenames could not be matched automatically (library not configured on server). " +
+            "Use section 1 farm names when requesting files."
+        ) +
+        "</p>";
+    } else if (!files.length) {
+      html +=
+        '<p class="td-tls-placeholder">' +
+        esc("No matching GeoJSON filenames were found for farms in this container.") +
+        "</p>";
+    } else {
+      html += '<ol class="td-tls-geojson-list">';
+      files.forEach(function (fn) {
+        html += "<li>" + esc(fn) + "</li>";
+      });
+      html += "</ol>";
+    }
+    var unmatched = info.unmatched_farms || [];
+    if (unmatched.length && info.library_configured) {
+      html +=
+        '<p class="td-tls-placeholder els-warn">' +
+        esc(
+          "No GeoJSON file matched: " +
+            unmatched
+              .map(function (u) {
+                return u.farm_display || "?";
+              })
+              .join("; ")
+        ) +
+        "</p>";
+    }
+    html +=
+      '<p class="td-tls-section-desc">' +
+      "Please send for these files to " +
+      esc(email) +
+      "</p>";
+    return html;
   }
 
   function locationSheetContext(pack) {
@@ -236,7 +272,7 @@
       '<div class="els-page">' +
       '<h2 class="td-tls-section-title">1. Farm locations</h2>' +
       renderLocationSheetTable(ctx) +
-      renderGeoJsonSectionPlaceholder(pack) +
+      renderGeoJsonSection(pack) +
       '<p class="els-foot">' +
       traceabilityLocationFootHtml(ctx) +
       "</p></div>"
@@ -321,6 +357,23 @@
       });
     }
     lines.push(q("Carrier Seal") + "," + q(ctx.carrierSealNumber));
+    var geo = (pack && pack.geojson_shipment_files) || {};
+    var geoFiles = geo.filenames || [];
+    var geoEmail = String(geo.request_email || GEOJSON_REQUEST_EMAIL).trim() || GEOJSON_REQUEST_EMAIL;
+    lines.push("");
+    lines.push(
+      q(
+        "GeoJSON files of the associated harvesting area / polygons of farms listed in this shipment are:"
+      )
+    );
+    if (!geoFiles.length) {
+      lines.push(q("(No filenames matched on server)"));
+    } else {
+      geoFiles.forEach(function (fn, idx) {
+        lines.push(q(String(idx + 1) + ". " + fn));
+      });
+    }
+    lines.push(q("Please send for these files to " + geoEmail));
     return lines.join("\r\n");
   };
 
