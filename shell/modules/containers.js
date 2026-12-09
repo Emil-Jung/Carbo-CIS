@@ -238,7 +238,7 @@
     var searchInput = ui.el("input", {
       type: "text",
       class: "ct-containers-search-input",
-      placeholder: "Find container — e.g. MSCU 4805442 or MSCU4805442",
+      placeholder: "e.g. mscu 4805442, MSCU4805442",
       autocomplete: "off",
       spellcheck: "false",
     });
@@ -247,7 +247,7 @@
       type: "button",
     }, ["Open container…"]);
     var searchHint = ui.el("p", { class: "muted ct-containers-search-hint" }, [
-      "Matches container number or FCL. Four letters and seven digits — with or without a space.",
+      "Matches container number or FCL (caps or lowercase, with or without a space).",
     ]);
     var searchStatus = ui.el("p", {
       class: "muted ct-containers-search-status",
