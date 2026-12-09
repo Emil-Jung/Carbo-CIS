@@ -1,4 +1,4 @@
-/* EUDR accompanying location sheet — producers & farm GPS per container (Excel layout). */
+/* Traceability Location Sheet — producers & farm GPS per container (page 2 of container documentation). */
 (function () {
   "use strict";
   var CIS = (window.CIS = window.CIS || {});
@@ -163,26 +163,71 @@
     return notes;
   }
 
-  CIS.buildEudrAccompanyingLocationSheetHtml = function (pack) {
-    var ctx = locationSheetContext(pack);
+  function traceabilityLocationFootHtml(ctx) {
     var notes = missingGpsNotes(ctx.producers);
     var foot =
-      "Farm location GPS points from the Producers register / Producers API (manifest-linked farms). " +
-      "Camp polygon GeoJSON files are not included on this sheet.";
+      "Traceability location sheet — farm GPS from the Producers register (manifest-linked farms). " +
+      "For due diligence including EU EUDR, UK due diligence, geolocation and supply-chain linkage. " +
+      "Camp polygon GeoJSON files are not included.";
     if (notes.length) {
       foot +=
         ' <span class="els-warn">Missing GPS: ' + esc(notes.join("; ")) + ".</span>";
     }
-    var body =
+    return foot;
+  }
+
+  function traceabilityLocationSheetExtraStyles() {
+    return (
+      "h1.td-tls-title{font-size:12pt;font-weight:700;text-align:center;margin:0 0 10px;letter-spacing:0.04em;}" +
+      ".td-trace-loc-page{page-break-before:always;page-break-after:auto;box-sizing:border-box;width:100%;max-width:190mm;margin:0 auto;}" +
+      ".cm-doc-bundle .cm-sheet-page{page-break-after:always;}" +
+      ".cm-doc-bundle .cm-sheet-page:last-of-type{page-break-after:always;}"
+    );
+  }
+
+  CIS.buildTraceabilityLocationSheetBodyHtml = function (pack) {
+    var ctx = locationSheetContext(pack);
+    return (
       '<div class="els-page">' +
       renderLocationSheetTable(ctx) +
       '<p class="els-foot">' +
-      foot +
-      "</p></div>";
+      traceabilityLocationFootHtml(ctx) +
+      "</p></div>"
+    );
+  };
 
+  CIS.buildCombinedContainerDocumentationHtml = function (manifest, pack, variant, printOpts) {
+    if (!CIS.buildContainerManifestDocumentParts || !CIS.wrapPrintHtmlDocument) {
+      throw new Error("Container manifest module not loaded.");
+    }
+    var manifestParts = CIS.buildContainerManifestDocumentParts(manifest, variant, printOpts);
+    var locBody = CIS.buildTraceabilityLocationSheetBodyHtml(pack);
+    var styles =
+      manifestParts.styles + sheetStyles() + traceabilityLocationSheetExtraStyles();
+    var body =
+      '<div class="cm-doc-bundle">' +
+      manifestParts.bodyHtml +
+      "</div>" +
+      '<section class="td-trace-loc-page">' +
+      '<h1 class="td-tls-title">TRACEABILITY LOCATION SHEET</h1>' +
+      locBody +
+      "</section>";
+    var title = manifestParts.title + " — Traceability";
+    return CIS.wrapPrintHtmlDocument(title, styles, body);
+  };
+
+  CIS.containerDocumentationPdfFilename = function (manifest) {
+    var num = ((manifest && manifest.header && manifest.header.container_number) || "container")
+      .replace(/[^\w.-]+/g, "_")
+      .slice(0, 40);
+    return "Container_Traceability_" + num + ".pdf";
+  };
+
+  CIS.buildEudrAccompanyingLocationSheetHtml = function (pack) {
+    var body = CIS.buildTraceabilityLocationSheetBodyHtml(pack);
     return (
       "<!DOCTYPE html><html><head><meta charset=\"utf-8\"/>" +
-      "<title>EUDR accompanying location sheet</title>" +
+      "<title>Traceability Location Sheet</title>" +
       "<style>" +
       sheetStyles() +
       "</style></head><body>" +
@@ -231,21 +276,23 @@
     return lines.join("\r\n");
   };
 
-  CIS.eudrLocationSheetPdfFilename = function (pack) {
+  function locationSheetFileRef(pack) {
     var cont = firstContainerFromPack(pack);
-    var ref = ((cont && (cont.container_number || cont.fcl_number)) || "container")
+    return ((cont && (cont.container_number || cont.fcl_number)) || "container")
       .replace(/[^\w\-]+/g, "_")
       .slice(0, 48);
-    return "EUDR_Location_Sheet_" + ref + ".pdf";
+  }
+
+  CIS.traceabilityLocationSheetPdfFilename = function (pack) {
+    return "Traceability_Location_Sheet_" + locationSheetFileRef(pack) + ".pdf";
   };
 
-  CIS.eudrLocationSheetCsvFilename = function (pack) {
-    var cont = firstContainerFromPack(pack);
-    var ref = ((cont && (cont.container_number || cont.fcl_number)) || "container")
-      .replace(/[^\w\-]+/g, "_")
-      .slice(0, 48);
-    return "EUDR_Location_Sheet_" + ref + ".csv";
+  CIS.traceabilityLocationSheetCsvFilename = function (pack) {
+    return "Traceability_Location_Sheet_" + locationSheetFileRef(pack) + ".csv";
   };
+
+  CIS.eudrLocationSheetPdfFilename = CIS.traceabilityLocationSheetPdfFilename;
+  CIS.eudrLocationSheetCsvFilename = CIS.traceabilityLocationSheetCsvFilename;
 
   CIS.fetchContainerTraceabilityPack = async function (api, containerId) {
     if (!containerId) throw new Error("Choose a container first.");
@@ -267,9 +314,9 @@
     var label = ctx.containerNumber || "Container";
     var frozenPack = pack;
     return CIS.showHtmlDocumentPreview({
-      title: "Preview — EUDR location sheet · " + label,
+      title: "Preview — Traceability Location Sheet · " + label,
       frameClassName: "a4-print-preview-overlay__frame cm-container-sheet-preview-frame",
-      pdfFilename: CIS.eudrLocationSheetPdfFilename(frozenPack),
+      pdfFilename: CIS.traceabilityLocationSheetPdfFilename(frozenPack),
       autoPrintAfterLoad: !!(printOpts && printOpts.autoPrint),
       getHtml: function () {
         return CIS.buildEudrAccompanyingLocationSheetHtml(frozenPack);
@@ -277,17 +324,17 @@
       downloadPdf: function () {
         return CIS.downloadHtmlDocumentPdf(
           CIS.buildEudrAccompanyingLocationSheetHtml(frozenPack),
-          CIS.eudrLocationSheetPdfFilename(frozenPack)
+          CIS.traceabilityLocationSheetPdfFilename(frozenPack)
         );
       },
     });
   };
 
-  CIS.downloadEudrAccompanyingLocationSheetCsv = async function (api, containerId) {
+  CIS.downloadTraceabilityLocationSheetCsv = async function (api, containerId) {
     var pack = await CIS.fetchContainerTraceabilityPack(api, containerId);
     var csv = CIS.buildEudrAccompanyingLocationSheetCsv(pack);
     var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    var name = CIS.eudrLocationSheetCsvFilename(pack);
+    var name = CIS.traceabilityLocationSheetCsvFilename(pack);
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
@@ -300,6 +347,7 @@
 
   /* Legacy aliases */
   CIS.buildContainerTraceabilitySummaryHtml = CIS.buildEudrAccompanyingLocationSheetHtml;
-  CIS.containerTraceabilitySummaryPdfFilename = CIS.eudrLocationSheetPdfFilename;
+  CIS.containerTraceabilitySummaryPdfFilename = CIS.traceabilityLocationSheetPdfFilename;
   CIS.showContainerTraceabilitySummaryPreview = CIS.showEudrAccompanyingLocationSheetPreview;
+  CIS.downloadEudrAccompanyingLocationSheetCsv = CIS.downloadTraceabilityLocationSheetCsv;
 })();

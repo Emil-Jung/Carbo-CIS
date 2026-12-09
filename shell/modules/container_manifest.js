@@ -495,7 +495,7 @@
     };
   }
 
-  function buildHtml(manifest, variant, printOpts) {
+  function buildManifestBodyHtml(manifest, variant, printOpts) {
     var entries = loadingEntriesFromManifest(manifest);
     var pages = chunkPages(entries);
     var totals = computeTotals(manifest, entries);
@@ -503,20 +503,40 @@
     for (var p = 0; p < pages.length; p++) {
       body += renderSheetPage(manifest, variant, printOpts, pages[p], p, pages.length, totals);
     }
+    return body;
+  }
 
-    var title = (manifest.header && manifest.header.container_number) || "Container";
+  function wrapPrintHtml(title, styles, bodyHtml) {
     return (
       "<!DOCTYPE html><html><head><meta charset=\"utf-8\"/><title>" +
       esc(title) +
       "</title><style>" +
-      sheetStyles() +
+      styles +
       "</style></head><body>" +
-      body +
+      bodyHtml +
       "</body></html>"
     );
   }
 
+  function buildHtml(manifest, variant, printOpts) {
+    var title = (manifest.header && manifest.header.container_number) || "Container";
+    return wrapPrintHtml(
+      title,
+      sheetStyles(),
+      buildManifestBodyHtml(manifest, variant, printOpts)
+    );
+  }
+
   CIS.buildContainerManifestHtml = buildHtml;
+  CIS.wrapPrintHtmlDocument = wrapPrintHtml;
+  CIS.buildContainerManifestDocumentParts = function (manifest, variant, printOpts) {
+    var opts = Object.assign({}, defaultPrintOpts(manifest), printOpts || {});
+    return {
+      title: (manifest.header && manifest.header.container_number) || "Container",
+      styles: sheetStyles(),
+      bodyHtml: buildManifestBodyHtml(manifest, sheetVariantKey(variant), opts),
+    };
+  };
   CIS.containerSheetLoadingEntries = loadingEntriesFromManifest;
   CIS.containerSheetProductDisplay = sheetProductDisplay;
   CIS.containerSheetLoadingDateIso = sheetLoadingDateIso;
@@ -572,8 +592,13 @@
     }
     var frozenManifest = manifest;
     var opts = Object.assign({}, defaultPrintOpts(frozenManifest), printOpts || {});
+    var traceabilityPack = opts.traceabilityPack || null;
     var h = frozenManifest.header || {};
     var lastRenderedHtml = "";
+    var combinedDoc = !!(
+      traceabilityPack &&
+      CIS.buildCombinedContainerDocumentationHtml
+    );
 
     var fields = document.createElement("div");
     fields.className = "cm-sheet-preview-fields";
@@ -602,12 +627,30 @@
     }
 
     function buildCurrentHtml() {
-      return sheetHtml(frozenManifest, sheetVariantKey(variant), currentOpts());
+      var runOpts = currentOpts();
+      if (combinedDoc) {
+        return CIS.buildCombinedContainerDocumentationHtml(
+          frozenManifest,
+          traceabilityPack,
+          sheetVariantKey(variant),
+          runOpts
+        );
+      }
+      return sheetHtml(frozenManifest, sheetVariantKey(variant), runOpts);
+    }
+
+    function previewPdfFilename() {
+      if (combinedDoc && CIS.containerDocumentationPdfFilename) {
+        return CIS.containerDocumentationPdfFilename(frozenManifest);
+      }
+      return sheetPdfFilename(frozenManifest);
     }
 
     return CIS.showHtmlDocumentPreview({
-      title: "Preview — Container Load Sheet · " + sheetPreviewLabel(h),
-      pdfFilename: sheetPdfFilename(frozenManifest),
+      title: combinedDoc
+        ? "Preview — Container documentation · " + sheetPreviewLabel(h)
+        : "Preview — Container Load Sheet · " + sheetPreviewLabel(h),
+      pdfFilename: previewPdfFilename(),
       closeLabel: "Back",
       printLabel: "Print",
       toolbar: fields,
@@ -622,7 +665,7 @@
       },
       downloadPdf: function () {
         var html = lastRenderedHtml || buildCurrentHtml();
-        return CIS.downloadHtmlDocumentPdf(html, sheetPdfFilename(frozenManifest));
+        return CIS.downloadHtmlDocumentPdf(html, previewPdfFilename());
       },
       onMount: function (api) {
         var refreshTimer = null;

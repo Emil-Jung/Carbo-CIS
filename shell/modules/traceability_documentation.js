@@ -30,7 +30,7 @@
     );
     container.appendChild(
       ui.el("p", { class: "module-desc" }, [
-        "Three separate documents per shipment. Pick a container once below, then open the document you need.",
+        "Container paperwork and the EUDR due diligence statement. Pick a container once — the load manifest opens with the traceability location sheet as page 2.",
       ])
     );
 
@@ -38,19 +38,13 @@
     [
       {
         doc: "load",
-        title: "1 — Container load sheet",
+        title: "1 — Container documentation (2 pages)",
         text:
-          "Operational weighing list: every pallet/bag ID, product code and weight loaded into the FCL. For the yard, transporter and shipping line — not for farm GPS.",
-      },
-      {
-        doc: "trace",
-        title: "2 — EUDR accompanying location sheet",
-        text:
-          "GPS location sheet (Excel layout): each producer and farm that supplied charcoal in this FCL, with latitude and longitude — not camp GeoJSON polygons.",
+          "Page 1: operational load sheet (bag IDs, weights). Page 2: Traceability Location Sheet — supplier, farm and GPS for due diligence (EU EUDR, UK requirements, geolocation and supply-chain linkage).",
       },
       {
         doc: "eudr",
-        title: "3 — EUDR declaration",
+        title: "2 — EUDR declaration",
         text:
           "Due Diligence Statement (DDS): formal EU regulatory declaration by booking or container, with save, PDF and print — not a bag-by-bag load list.",
       },
@@ -94,11 +88,11 @@
 
     var sharedSection = ui.el("section", { class: "td-doc-shared-picker" });
     sharedSection.appendChild(
-      ui.el("h3", { class: "td-doc-shared-picker__title" }, ["Choose container (documents 1 & 2)"])
+      ui.el("h3", { class: "td-doc-shared-picker__title" }, ["Choose container"])
     );
     sharedSection.appendChild(
       ui.el("p", { class: "muted td-doc-shared-picker__hint" }, [
-        "The EUDR due diligence statement (document 3) uses its own booking or container scope below.",
+        "Used for the two-page container PDF. The EUDR due diligence statement (document 2) uses its own booking or container scope below.",
       ])
     );
     sharedSection.appendChild(toggleClosed);
@@ -107,7 +101,7 @@
     containerSelect.appendChild(ui.el("option", { value: "" }, ["Loading containers…"]));
     sharedSection.appendChild(
       ui.el("label", { class: "ct-field td-doc-field" }, [
-        ui.el("span", { class: "ct-field-label" }, ["Container for load sheet & location sheet"]),
+        ui.el("span", { class: "ct-field-label" }, ["Container"]),
         containerSelect,
       ])
     );
@@ -187,7 +181,6 @@
       paintContainerPreview();
       syncDocButtons();
       setLoadSheetMsg("");
-      setTraceSummaryMsg("");
     });
 
     function showBusyModal(title, initialMessage) {
@@ -223,23 +216,36 @@
       class: "td-doc-doc-card td-doc-doc-card--load",
       "aria-labelledby": "td-doc-load-title",
     });
-    loadSheetCard.appendChild(ui.el("p", { class: "td-doc-doc-card__tag" }, ["Document 1 · Operational"]));
+    loadSheetCard.appendChild(
+      ui.el("p", { class: "td-doc-doc-card__tag" }, ["Document 1 · Load + traceability"])
+    );
     loadSheetCard.appendChild(
       ui.el("h3", { class: "td-doc-doc-card__title", id: "td-doc-load-title" }, [
-        "Container load sheet",
+        "Container documentation",
       ])
     );
     loadSheetCard.appendChild(
       ui.el("p", { class: "td-doc-doc-card__purpose" }, [
-        "Printable load manifest: NR, bag ID with product code, and weight — same data as yard loading.",
+        "One PDF, two pages: container load sheet, then Traceability Location Sheet (producer / farm GPS). ",
+        ui.el("strong", {}, ["Download CSV"]),
+        " if you need the location table in Excel.",
       ])
     );
     var btnLoadSheet = ui.el("button", {
       class: "btn",
       type: "button",
       disabled: "disabled",
-    }, ["Preview load sheet"]);
-    loadSheetCard.appendChild(ui.el("div", { class: "td-doc-sheet-actions" }, [btnLoadSheet]));
+    }, ["Preview container documentation"]);
+    var btnTraceCsv = ui.el("button", {
+      class: "btn btn-sm td-doc-eudr-btn-secondary",
+      type: "button",
+      disabled: "disabled",
+      id: "td-doc-location-sheet-csv",
+    }, ["Download location CSV"]);
+    var loadActions = ui.el("div", { class: "td-doc-sheet-actions" });
+    loadActions.appendChild(btnLoadSheet);
+    loadActions.appendChild(btnTraceCsv);
+    loadSheetCard.appendChild(loadActions);
     var loadSheetMsg = ui.el("p", {
       class: "error-box td-doc-sheet-action-msg td-doc-action-error--hidden",
     }, [""]);
@@ -258,7 +264,10 @@
       var prevLabel = btnLoadSheet.textContent;
       btnLoadSheet.disabled = true;
       btnLoadSheet.textContent = "Loading…";
-      var busy = showBusyModal("Container load sheet", "Loading container manifest…");
+      var busy = showBusyModal(
+        "Container documentation",
+        "Loading container manifest (page 1)…"
+      );
       try {
         var manifest = await ctx.api.traceability(
           "/containers/" + encodeURIComponent(selectedContainerId) + "/manifest"
@@ -266,7 +275,11 @@
         if (!manifest || !manifest.header) {
           throw new Error("Manifest did not return container header data.");
         }
-        if (!CIS.prepareContainerSheetManifest || !CIS.showContainerSheetPreview) {
+        if (
+          !CIS.prepareContainerSheetManifest ||
+          !CIS.showContainerSheetPreview ||
+          !CIS.fetchContainerTraceabilityPack
+        ) {
           throw new Error("Container sheet module not loaded.");
         }
         busy.setMessage("Loading in-container bags…");
@@ -274,8 +287,15 @@
         if (!(manifest._sheet_loading_rows || []).length) {
           throw new Error("No in-container bags found. Check Bags Status → Into container.");
         }
+        busy.setMessage("Resolving producers and farm GPS (page 2)…");
+        var tracePack = await CIS.fetchContainerTraceabilityPack(
+          ctx.api,
+          selectedContainerId
+        );
         busy.close();
-        await CIS.showContainerSheetPreview(manifest, "documentation");
+        await CIS.showContainerSheetPreview(manifest, "documentation", {
+          traceabilityPack: tracePack,
+        });
       } catch (e) {
         busy.close();
         setLoadSheetMsg("Could not open load sheet: " + (e.message || e));
@@ -288,92 +308,18 @@
       }
     });
 
-    /* —— Document 2: Traceability summary —— */
-    var traceCard = ui.el("section", {
-      class: "td-doc-doc-card td-doc-doc-card--trace",
-      "aria-labelledby": "td-doc-trace-title",
-    });
-    traceCard.appendChild(ui.el("p", { class: "td-doc-doc-card__tag" }, ["Document 2 · EUDR GPS evidence"]));
-    traceCard.appendChild(
-      ui.el("h3", { class: "td-doc-doc-card__title", id: "td-doc-trace-title" }, [
-        "EUDR accompanying location sheet",
-      ])
-    );
-    traceCard.appendChild(
-      ui.el("p", { class: "td-doc-doc-card__purpose" }, [
-        "Same layout as ",
-        ui.el("em", {}, ["GPS EUDR Accompanying Location Sheet Containers"]),
-        ": supplier, farm name & number, and farm GPS point per producer in the container (from Traceability + Producers API).",
-      ])
-    );
-    var traceActions = ui.el("div", { class: "td-doc-sheet-actions" });
-    var btnTraceSummary = ui.el("button", {
-      class: "btn",
-      type: "button",
-      disabled: "disabled",
-      id: "td-doc-location-sheet-pdf",
-    }, ["Preview location sheet"]);
-    var btnTraceCsv = ui.el("button", {
-      class: "btn btn-sm td-doc-eudr-btn-secondary",
-      type: "button",
-      disabled: "disabled",
-      id: "td-doc-location-sheet-print",
-    }, ["Download CSV (Excel)"]);
-    traceActions.appendChild(btnTraceSummary);
-    traceActions.appendChild(btnTraceCsv);
-    traceCard.appendChild(traceActions);
-    var traceSummaryMsg = ui.el("p", {
-      class: "error-box td-doc-sheet-action-msg td-doc-action-error--hidden",
-    }, [""]);
-    traceCard.appendChild(traceSummaryMsg);
-    container.appendChild(traceCard);
-
-    function setTraceSummaryMsg(text) {
-      traceSummaryMsg.textContent = text || "";
-      if (text) traceSummaryMsg.classList.remove("td-doc-action-error--hidden");
-      else traceSummaryMsg.classList.add("td-doc-action-error--hidden");
-    }
-
     btnTraceCsv.addEventListener("click", async function () {
       if (!selectedContainerId) return;
-      setTraceSummaryMsg("");
+      setLoadSheetMsg("");
       btnTraceCsv.disabled = true;
       try {
-        if (!CIS.downloadEudrAccompanyingLocationSheetCsv) {
+        if (!CIS.downloadTraceabilityLocationSheetCsv) {
           throw new Error("Location sheet module not loaded.");
         }
-        await CIS.downloadEudrAccompanyingLocationSheetCsv(ctx.api, selectedContainerId);
+        await CIS.downloadTraceabilityLocationSheetCsv(ctx.api, selectedContainerId);
       } catch (e) {
-        setTraceSummaryMsg("CSV download failed: " + (e.message || e));
+        setLoadSheetMsg("CSV download failed: " + (e.message || e));
       } finally {
-        syncDocButtons();
-      }
-    });
-
-    btnTraceSummary.addEventListener("click", async function () {
-      if (!selectedContainerId) return;
-      setTraceSummaryMsg("");
-      var prevLabel = btnTraceSummary.textContent;
-      btnTraceSummary.disabled = true;
-      btnTraceSummary.textContent = "Loading…";
-      var busy = showBusyModal(
-        "EUDR accompanying location sheet",
-        "Resolving producers and farm GPS for this container…"
-      );
-      try {
-        if (!CIS.showEudrAccompanyingLocationSheetPreview) {
-          throw new Error("Location sheet module not loaded.");
-        }
-        busy.close();
-        await CIS.showEudrAccompanyingLocationSheetPreview(ctx.api, selectedContainerId);
-      } catch (e) {
-        busy.close();
-        setTraceSummaryMsg("Could not open summary: " + (e.message || e));
-      } finally {
-        if (selectedContainerId) {
-          btnTraceSummary.disabled = false;
-          btnTraceSummary.textContent = prevLabel;
-        }
         syncDocButtons();
       }
     });
@@ -381,15 +327,12 @@
     function syncDocButtons() {
       var on = !!selectedContainerId;
       btnLoadSheet.disabled = !on;
-      btnTraceSummary.disabled = !on;
       btnTraceCsv.disabled = !on;
       if (!on) {
         btnLoadSheet.title = "Choose a container in the section above.";
-        btnTraceSummary.title = "Choose a container in the section above.";
         btnTraceCsv.title = "Choose a container in the section above.";
       } else {
         btnLoadSheet.removeAttribute("title");
-        btnTraceSummary.removeAttribute("title");
         btnTraceCsv.removeAttribute("title");
       }
     }
@@ -430,7 +373,7 @@
     kind: "lookup",
     order: 18,
     icon: "traceability",
-    description: "Load sheet, EUDR location sheet (GPS), and EUDR declaration",
+    description: "Two-page container PDF (load + traceability location) and EUDR declaration",
     requires: "traceability.containers",
     render: render,
   });
