@@ -3025,6 +3025,30 @@ tr.fleet-row-soon td { background: rgba(217, 119, 6, 0.06); }
   flex: 1 1 auto;
   min-width: 12rem;
 }
+.ct-containers-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin-bottom: 6px;
+}
+.ct-containers-search-field {
+  margin: 0;
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+.ct-containers-search-input {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.ct-containers-search-hint {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.ct-containers-search-status {
+  margin: 0 0 10px;
+}
 .ct-containers-closed-btn {
   margin-left: auto;
 }

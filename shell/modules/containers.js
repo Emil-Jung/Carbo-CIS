@@ -82,6 +82,13 @@
     return fmtShipDate(c.load_date || c.expected_ship_date);
   }
 
+  /** Same rules as yard resolve — ignore spaces, dashes and case (MSCU4805442 = MSCU 4805442). */
+  function containerNumberMatchKey(raw) {
+    return String(raw || "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+  }
+
   async function render(container, ctx) {
     var ui = CIS.ui;
     var rows = [];
@@ -227,6 +234,37 @@
 
     listSection.appendChild(listHeader);
 
+    var searchRow = ui.el("div", { class: "ct-containers-search-row" });
+    var searchInput = ui.el("input", {
+      type: "text",
+      class: "ct-containers-search-input",
+      placeholder: "Find container — e.g. MSCU 4805442 or MSCU4805442",
+      autocomplete: "off",
+      spellcheck: "false",
+    });
+    var searchBtn = ui.el("button", {
+      class: "btn btn-sm",
+      type: "button",
+    }, ["Open container…"]);
+    var searchHint = ui.el("p", { class: "muted ct-containers-search-hint" }, [
+      "Matches container number or FCL. Four letters and seven digits — with or without a space.",
+    ]);
+    var searchStatus = ui.el("p", {
+      class: "muted ct-containers-search-status",
+      hidden: true,
+    }, [""]);
+
+    searchRow.appendChild(
+      ui.el("label", { class: "ct-field ct-containers-search-field" }, [
+        ui.el("span", { class: "ct-field-label" }, ["Look up container"]),
+        searchInput,
+      ])
+    );
+    searchRow.appendChild(searchBtn);
+    listSection.appendChild(searchRow);
+    listSection.appendChild(searchHint);
+    listSection.appendChild(searchStatus);
+
     var body = ui.el("div", { class: "ct-containers-list-body" });
     listSection.appendChild(body);
     container.appendChild(listSection);
@@ -247,6 +285,95 @@
       status.textContent = text || "";
       status.className = isError ? "error-box" : "muted";
     }
+
+    function setSearchStatus(text, isError) {
+      if (!text) {
+        searchStatus.hidden = true;
+        searchStatus.textContent = "";
+        searchStatus.className = "muted ct-containers-search-status";
+        return;
+      }
+      searchStatus.hidden = false;
+      searchStatus.textContent = text;
+      searchStatus.className = isError
+        ? "error-box ct-containers-search-status"
+        : "muted ct-containers-search-status";
+    }
+
+    function findContainerByQuery(query) {
+      var key = containerNumberMatchKey(query);
+      if (key.length < 4) return null;
+      var exact = [];
+      var i;
+      for (i = 0; i < rows.length; i++) {
+        var c = rows[i];
+        if (
+          containerNumberMatchKey(c.container_number) === key ||
+          containerNumberMatchKey(c.fcl_number) === key
+        ) {
+          exact.push(c);
+        }
+      }
+      if (exact.length === 1) return exact[0];
+      if (exact.length > 1) return exact[0];
+      if (key.length >= 7) {
+        for (i = 0; i < rows.length; i++) {
+          c = rows[i];
+          if (
+            containerNumberMatchKey(c.container_number).indexOf(key) !== -1 ||
+            containerNumberMatchKey(c.fcl_number || "").indexOf(key) !== -1
+          ) {
+            return c;
+          }
+        }
+      }
+      return null;
+    }
+
+    function openContainerFromSearch() {
+      var raw = searchInput.value.trim();
+      if (!raw) {
+        setSearchStatus("Enter a container or FCL number.", true);
+        searchInput.focus();
+        return;
+      }
+      var match = findContainerByQuery(raw);
+      if (!match) {
+        setSearchStatus(
+          'No container matches "' + raw + '". Check the number or open Shipped and cancelled.',
+          true
+        );
+        return;
+      }
+      setSearchStatus("");
+      if (isClosedContainer(match)) {
+        listView = "closed";
+      } else {
+        listView = "active";
+      }
+      syncListChrome();
+      paint();
+      if (match.status === "cancelled") {
+        setSearchStatus(
+          match.container_number + " is cancelled — it cannot be edited.",
+          true
+        );
+        return;
+      }
+      if (match.status === "dispatched") {
+        openBookingRefOnlyDialog(match, load);
+        return;
+      }
+      openEditContainerDialog(match, load);
+    }
+
+    searchBtn.addEventListener("click", openContainerFromSearch);
+    searchInput.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        openContainerFromSearch();
+      }
+    });
 
     function palletProductOptions() {
       return productOptions.filter(function (o) {
