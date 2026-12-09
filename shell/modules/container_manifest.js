@@ -3,8 +3,9 @@
   "use strict";
   var CIS = (window.CIS = window.CIS || {});
 
-  var ENTRIES_PER_PAGE = 60;
-  var ROWS_PER_COLUMN = 30;
+  /** Max bags per container ~48; one A4 page = two columns × 25 rows. */
+  var ENTRIES_PER_PAGE = 50;
+  var ROWS_PER_COLUMN = 25;
 
   function esc(s) {
     if (s == null) return "";
@@ -275,18 +276,21 @@
   }
 
   function splitHalves(pageEntries) {
-    var left = pageEntries.slice(0, ROWS_PER_COLUMN);
-    var right = pageEntries.slice(ROWS_PER_COLUMN, ENTRIES_PER_PAGE);
-    while (left.length < ROWS_PER_COLUMN) left.push(null);
-    while (right.length < ROWS_PER_COLUMN) right.push(null);
-    return { left: left, right: right };
+    var n = pageEntries.length;
+    var leftLen = n ? Math.min(ROWS_PER_COLUMN, Math.ceil(n / 2)) : 0;
+    var left = pageEntries.slice(0, leftLen);
+    var right = pageEntries.slice(leftLen, leftLen + ROWS_PER_COLUMN);
+    var rowCount = Math.max(left.length, right.length, n ? 1 : 0);
+    while (left.length < rowCount) left.push(null);
+    while (right.length < rowCount) right.push(null);
+    return { left: left, right: right, leftLen: leftLen, rowCount: rowCount };
   }
 
   function renderLoadColumn(rows, startNr) {
     var nr0 = startNr || 1;
     var html =
       '<table class="cm-load"><thead><tr><th class="cm-nr">NR</th><th>ITEMS</th><th class="cm-w">WEIGHT</th></tr></thead><tbody>';
-    for (var i = 0; i < ROWS_PER_COLUMN; i++) {
+    for (var i = 0; i < rows.length; i++) {
       var ln = rows[i];
       var nr = nr0 + i;
       var supplierCell = "&nbsp;";
@@ -399,26 +403,26 @@
       "@page{size:A4 portrait;margin:10mm;}" +
       "html,body{margin:0;padding:0;background:#fff;color:#000;}" +
       "body{font-family:Arial,Helvetica,sans-serif;font-size:9pt;line-height:1.2;}" +
-      ".cm-sheet-page{box-sizing:border-box;width:100%;max-width:190mm;margin:0 auto;padding:0;page-break-after:always;}" +
+      ".cm-sheet-page{box-sizing:border-box;width:100%;max-width:190mm;margin:0 auto;padding:0;page-break-after:always;page-break-inside:avoid;}" +
       ".cm-sheet-page:last-child{page-break-after:auto;}" +
       "h1.cm-title{font-size:12pt;font-weight:700;text-align:center;margin:0 0 6px;letter-spacing:0.06em;}" +
       "h2.cm-cont{font-size:9pt;font-weight:700;text-align:center;margin:0 0 8px;}" +
       "table.cm-head{width:100%;border-collapse:collapse;margin-bottom:6px;table-layout:fixed;}" +
-      "table.cm-head th,table.cm-head td{border:1px solid #000;padding:5px 8px;vertical-align:middle;font-size:8pt;}" +
+      "table.cm-head th,table.cm-head td{border:1px solid #000;padding:4px 6px;vertical-align:top;font-size:8pt;line-height:1.25;word-wrap:break-word;overflow-wrap:break-word;}" +
       "table.cm-head th{font-weight:700;text-align:left;background:#fff;width:33.33%;}" +
-      "table.cm-head td{min-height:1.6em;}" +
-      ".cm-details{border:1px solid #000;margin-bottom:8px;}" +
-      ".cm-detail-row{display:flex;border-bottom:1px solid #000;min-height:24px;align-items:stretch;}" +
+      "table.cm-head td{min-height:1.4em;}" +
+      ".cm-details{border:1px solid #000;margin-bottom:6px;}" +
+      ".cm-detail-row{display:flex;border-bottom:1px solid #000;min-height:22px;align-items:flex-start;}" +
       ".cm-detail-row:last-child{border-bottom:0;}" +
-      ".cm-detail-lbl{flex:0 0 32%;font-weight:700;font-size:8pt;padding:5px 8px;border-right:1px solid #000;}" +
-      ".cm-detail-val{flex:1;padding:5px 8px;font-size:9pt;min-height:1.2em;}" +
-      ".cm-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 46mm;gap:6px;align-items:start;}" +
-      "table.cm-load{width:100%;border-collapse:collapse;table-layout:fixed;}" +
-      "table.cm-load th,table.cm-load td{border:1px solid #000;padding:3px 5px;vertical-align:middle;font-size:7.5pt;height:17px;}" +
-      "table.cm-load th{font-weight:700;text-align:center;background:#fff;padding:4px 5px;}" +
-      "table.cm-load td.cm-nr,table.cm-load th.cm-nr{width:8mm;text-align:center;}" +
-      "table.cm-load td.cm-w,table.cm-load th.cm-w{width:12mm;text-align:right;padding-right:6px;}" +
-      "table.cm-load td.cm-supplier{font-size:6.5pt;line-height:1.2;word-break:break-all;padding:3px 4px;}" +
+      ".cm-detail-lbl{flex:0 0 32%;font-weight:700;font-size:8pt;padding:4px 6px;border-right:1px solid #000;line-height:1.25;}" +
+      ".cm-detail-val{flex:1;padding:4px 6px;font-size:8pt;min-height:1.2em;line-height:1.25;word-wrap:break-word;overflow-wrap:break-word;}" +
+      ".cm-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40mm;gap:5px;align-items:flex-start;}" +
+      "table.cm-load{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #000;}" +
+      "table.cm-load th,table.cm-load td{border:1px solid #000;padding:2px 4px;vertical-align:middle;font-size:7pt;line-height:1.2;}" +
+      "table.cm-load th{font-weight:700;text-align:center;background:#fff;padding:3px 4px;}" +
+      "table.cm-load td.cm-nr,table.cm-load th.cm-nr{width:7mm;text-align:center;white-space:nowrap;}" +
+      "table.cm-load td.cm-w,table.cm-load th.cm-w{width:11mm;text-align:right;padding-right:4px;white-space:nowrap;}" +
+      "table.cm-load td.cm-supplier{font-size:6.5pt;line-height:1.15;word-wrap:break-word;overflow-wrap:break-word;padding:2px 3px;}" +
       ".cm-side{font-size:8pt;align-self:start;}" +
       ".cm-side-title{font-weight:700;text-align:center;margin:0 0 4px;font-size:8pt;letter-spacing:0.03em;}" +
       "table.cm-totals{width:100%;border-collapse:collapse;margin-top:0;border:1px solid #000;table-layout:fixed;}" +
@@ -438,8 +442,11 @@
       opts.bookingRef != null && String(opts.bookingRef).trim() !== ""
         ? String(opts.bookingRef).trim()
         : h.booking_ref || "";
+    var pageBase = pageIndex * ENTRIES_PER_PAGE;
     var halves = splitHalves(pageEntries);
     var continued = pageIndex > 0 ? " (continued)" : "";
+    var leftStartNr = pageBase + 1;
+    var rightStartNr = pageBase + halves.leftLen + 1;
     var eudrBlock =
       variant === "eudr" && pageIndex === 0
         ? '<div class="cm-eudr">EUDR manifest — extended fields and layout to be added.</div>'
@@ -453,10 +460,6 @@
       detailRow("SHIPPING LINE", h.transporter || "") +
       detailRow("SHIP", h.ship_name || "") +
       detailRow("BOOKING REF", bookingRef || "");
-
-    var pageBase = pageIndex * ENTRIES_PER_PAGE;
-    var leftStartNr = pageBase + 1;
-    var rightStartNr = pageBase + ROWS_PER_COLUMN + 1;
 
     var totalsBlock = pageIndex === pageCount - 1 ? renderTotalsBlock(totals) : "";
 

@@ -61,7 +61,7 @@ const checks = [
   ["QTY in totals", html.includes("18576") && html.includes("QTY BAGS")],
   ["gross total loaded+tare", html.includes(String(18576 + 3840))],
   ["4-row totals table", (html.match(/class="cm-total-lbl"/g) || []).length === 4],
-  ["continuous NR 31", html.includes(">31<")],
+  ["second column starts at NR 25", html.includes(">25<")],
   ["LOADING DATE heading", html.includes("LOADING DATE")],
   ["no loading team block", !html.includes("Loading Team")],
   ["CONTAINER and FCL rows", html.includes("CONTAINER") && html.includes("FCL")],
