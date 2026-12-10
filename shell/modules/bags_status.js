@@ -63,7 +63,7 @@
 
     fines: "Fines",
 
-    briquettes: "Briquette bulk bags",
+    briquettes: "Briquette bags",
 
     pallet: "Pallets",
 
@@ -1394,7 +1394,10 @@
 
 
 
-  function renderPalletLocationDrill(buckets, ui, onOpenBucket) {
+  function renderPalletLocationDrill(buckets, ui, onOpenBucket, drillOpts) {
+
+    drillOpts = drillOpts || {};
+    var isBriquetteDrill = !!drillOpts.briquette;
 
     var wrap = ui.el("div", { class: "bs-dash-basket-drill" });
 
@@ -1404,15 +1407,21 @@
 
       if (!(bucket.bags || 0)) return;
 
-      var accent = PALLET_BUCKET_ACCENT[bucket.key] || "#64748B";
+      var accent = isBriquetteDrill
+        ? BRIQUETTE_CHARCOAL
+        : (PALLET_BUCKET_ACCENT[bucket.key] || "#64748B");
 
       var drillStatus = PALLET_DRILL_STATUS[bucket.key];
+
+      var cardClass = isBriquetteDrill
+        ? "bs-dash-status-card bs-dash-status-card--briquette"
+        : "bs-dash-status-card bs-dash-status-card--pallet bs-dash-status-card--pallet-magenta";
 
       var card = drillStatus
 
         ? ui.el("button", {
 
-          class: "bs-dash-status-card bs-dash-status-card--pallet bs-dash-status-card--pallet-magenta",
+          class: cardClass,
 
           type: "button",
 
@@ -1436,7 +1445,9 @@
 
     if (!grid.childNodes.length) {
 
-      wrap.appendChild(ui.el("p", { class: "bs-dash-empty muted" }, ["No physical pallets created yet."]));
+      wrap.appendChild(ui.el("p", { class: "bs-dash-empty muted" }, [
+        drillOpts.emptyMessage || "No physical pallets created yet.",
+      ]));
 
     } else {
 
@@ -1804,7 +1815,7 @@
         card.appendChild(ui.el("div", { class: "bs-dash-status-card__value" }, [String(st.bags || 0)]));
 
         card.appendChild(ui.el("span", { class: "bs-dash-status-card__sub" }, [
-          fmtMass(st.kg) + " · tagged BQ bulk bags in stock",
+          fmtMass(st.kg) + " · tagged briquette bags in stock",
         ]));
 
       } else if (st.kind === "physical_pallets") {
@@ -4276,9 +4287,9 @@
 
           var isBqStock = selected.mode === "finished_briquettes";
 
-          var stockUnit = isBqStock ? " briquette bulk bag" : " pallet";
+          var stockUnit = isBqStock ? " briquette bag" : " pallet";
 
-          var stockUnits = isBqStock ? " briquette bulk bags" : " pallets";
+          var stockUnits = isBqStock ? " briquette bags" : " pallets";
 
           var stockRowClick = isBqStock ? null : openPalletDetail;
 
@@ -4329,7 +4340,17 @@
                 : "Physical pallet BAG IDs by location — tap a tile, then a BAG ID for source bulk bags and producers.",
             ]));
 
-            body.appendChild(renderPalletLocationDrill(selected.locationBuckets, ui, stockBucketOpen));
+            body.appendChild(renderPalletLocationDrill(
+              selected.locationBuckets,
+              ui,
+              stockBucketOpen,
+              isBqStock
+                ? {
+                  briquette: true,
+                  emptyMessage: "No briquette bags in stock yet.",
+                }
+                : null
+            ));
 
             syncFloatingNav();
             return;
@@ -4436,9 +4457,9 @@
 
           var isBqEvent = selected.mode === "finished_briquettes";
 
-          var evUnit = isBqEvent ? " briquette bulk bag" : " pallet";
+          var evUnit = isBqEvent ? " briquette bag" : " pallet";
 
-          var evUnits = isBqEvent ? " briquette bulk bags" : " pallets";
+          var evUnits = isBqEvent ? " briquette bags" : " pallets";
 
           body.appendChild(ui.el("h3", { class: "bs-dash-drill-title" }, [
 
