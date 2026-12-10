@@ -3104,6 +3104,14 @@
       if (row.producer_name) return prefix + "1 source · " + row.producer_name;
       return prefix + "Tap bag for source bulk bags";
     }
+    if (stream === "briquettes") {
+      if (row.content_traceability) return row.content_traceability;
+      if (row.mixed_producers) {
+        var bn = row.producer_mix && row.producer_mix.length;
+        return bn ? "Mixed (" + bn + " sources)" : "Mixed sources";
+      }
+      return (row.producer_name || "").trim() || "Unknown producer";
+    }
     return (row.producer_name || "").trim() || "Unknown producer";
   }
 
