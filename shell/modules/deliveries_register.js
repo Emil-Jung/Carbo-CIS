@@ -58,6 +58,39 @@
     shortage_on_tonnage: "Shortage on Tonnage",
   };
 
+  function fscFlagKind(flag) {
+    var s = (flag == null ? "" : String(flag)).trim().toLowerCase().charAt(0);
+    if (s === "f") return "fsc";
+    if (s === "n") return "non_fsc";
+    return null;
+  }
+
+  /** Sum weight (ton) for rows with F vs N — matches API period_fsc_split. */
+  function computeFscSplitFromRows(rows) {
+    var fscTon = 0;
+    var nonTon = 0;
+    var fscLoads = 0;
+    var nonLoads = 0;
+    (rows || []).forEach(function (row) {
+      var w = row.weight_ton;
+      if (w == null || w === "") return;
+      var kind = fscFlagKind(row.fsc_flag);
+      if (kind === "fsc") {
+        fscTon += Number(w);
+        fscLoads += 1;
+      } else if (kind === "non_fsc") {
+        nonTon += Number(w);
+        nonLoads += 1;
+      }
+    });
+    return {
+      fsc_weight_ton: fscLoads ? Math.round(fscTon * 1000) / 1000 : null,
+      non_fsc_weight_ton: nonLoads ? Math.round(nonTon * 1000) / 1000 : null,
+      fsc_load_count: fscLoads,
+      non_fsc_load_count: nonLoads,
+    };
+  }
+
   function fmtTon(v) {
     if (v == null || v === "") return "";
     return Number(v).toFixed(3);
@@ -208,7 +241,7 @@
     return block;
   }
 
-  function renderTotalsPanel(ui, totals, yearSel, monthSel) {
+  function renderTotalsPanel(ui, totals, yearSel, monthSel, rows) {
     if (!totals) return ui.el("div");
     var wrap = ui.el("div", { class: "deliveries-register-totals" });
     var periodTitle =
@@ -219,9 +252,15 @@
           : "Totals — filtered rows";
     wrap.appendChild(ui.el("h3", { class: "deliveries-register-totals-title" }, [periodTitle]));
 
+    var periodSplitData =
+      (totals.period_fsc_split &&
+        (totals.period_fsc_split.fsc_weight_ton != null ||
+          totals.period_fsc_split.non_fsc_weight_ton != null) &&
+        totals.period_fsc_split) ||
+      computeFscSplitFromRows(rows);
     var periodSplit = renderFscSplitBlock(
       ui,
-      totals.period_fsc_split,
+      periodSplitData,
       "Overall tonnage — FSC vs non-FSC (column F)"
     );
     if (periodSplit) wrap.appendChild(periodSplit);
@@ -380,7 +419,9 @@
           (data.count != null ? data.count + " rows" : "") +
           (data.date_min && data.date_max ? " · " + data.date_min + " → " + data.date_max : "") +
           (data.through_date ? " · through " + data.through_date : "");
-        totalsHost.appendChild(renderTotalsPanel(ui, data.totals, yearSel, monthSel));
+        totalsHost.appendChild(
+          renderTotalsPanel(ui, data.totals, yearSel, monthSel, data.rows || [])
+        );
         renderTable(data.rows || []);
       } catch (e) {
         status.textContent = "";

@@ -4671,15 +4671,15 @@ tr.fleet-row-soon td { background: rgba(217, 119, 6, 0.06); }
 .deliveries-register-fsc-split {
   margin: 0 0 12px 0;
   padding: 10px 12px;
-  background: #f4f8f4;
-  border: 1px solid #c8e6c9;
+  background: rgba(76, 175, 80, 0.12);
+  border: 1px solid rgba(129, 199, 132, 0.55);
   border-radius: 6px;
 }
 .deliveries-register-fsc-split-title {
   margin: 0 0 8px 0;
   font-size: 10.5pt;
   font-weight: 600;
-  color: #2e7d32;
+  color: #81c784;
 }
 .deliveries-register-fsc-split-grid {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
