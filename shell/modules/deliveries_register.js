@@ -166,6 +166,48 @@
     }
   }
 
+  function renderFscSplitBlock(ui, split, heading) {
+    if (!split) return null;
+    var hasFsc = split.fsc_weight_ton != null;
+    var hasNon = split.non_fsc_weight_ton != null;
+    if (!hasFsc && !hasNon) return null;
+    var block = ui.el("div", { class: "deliveries-register-fsc-split" });
+    block.appendChild(
+      ui.el("h4", { class: "deliveries-register-fsc-split-title" }, [heading])
+    );
+    var grid = ui.el("div", {
+      class: "deliveries-register-totals-grid deliveries-register-fsc-split-grid",
+    });
+    if (hasFsc) {
+      grid.appendChild(
+        ui.el("div", { class: "deliveries-register-totals-cell" }, [
+          ui.el("span", { class: "deliveries-register-totals-label" }, [
+            "FSC (F) — weight (ton)",
+          ]),
+          ui.el("strong", {}, [fmtTon(split.fsc_weight_ton)]),
+          ui.el("span", { class: "muted deliveries-register-fsc-loads" }, [
+            (split.fsc_load_count != null ? split.fsc_load_count : 0) + " loads",
+          ]),
+        ])
+      );
+    }
+    if (hasNon) {
+      grid.appendChild(
+        ui.el("div", { class: "deliveries-register-totals-cell" }, [
+          ui.el("span", { class: "deliveries-register-totals-label" }, [
+            "Non-FSC (N) — weight (ton)",
+          ]),
+          ui.el("strong", {}, [fmtTon(split.non_fsc_weight_ton)]),
+          ui.el("span", { class: "muted deliveries-register-fsc-loads" }, [
+            (split.non_fsc_load_count != null ? split.non_fsc_load_count : 0) + " loads",
+          ]),
+        ])
+      );
+    }
+    block.appendChild(grid);
+    return block;
+  }
+
   function renderTotalsPanel(ui, totals, yearSel, monthSel) {
     if (!totals) return ui.el("div");
     var wrap = ui.el("div", { class: "deliveries-register-totals" });
@@ -176,6 +218,13 @@
           ? "Totals — " + yearSel.value + " (full year)"
           : "Totals — filtered rows";
     wrap.appendChild(ui.el("h3", { class: "deliveries-register-totals-title" }, [periodTitle]));
+
+    var periodSplit = renderFscSplitBlock(
+      ui,
+      totals.period_fsc_split,
+      "Overall tonnage — FSC vs non-FSC (column F)"
+    );
+    if (periodSplit) wrap.appendChild(periodSplit);
 
     var grid = ui.el("div", { class: "deliveries-register-totals-grid" });
     var keys = Object.keys(TOTAL_LABELS);
@@ -194,6 +243,12 @@
           ? "Accrued YTD (Jan–" + (MONTH_NAMES[Number(monthSel.value)] || monthSel.value) + " " + yearSel.value + ")"
           : "Accrued YTD (" + yearSel.value + ")";
       wrap.appendChild(ui.el("h3", { class: "deliveries-register-totals-title deliveries-register-totals-title--ytd" }, [ytdTitle]));
+      var ytdSplit = renderFscSplitBlock(
+        ui,
+        totals.ytd_fsc_split,
+        "YTD tonnage — FSC vs non-FSC (column F)"
+      );
+      if (ytdSplit) wrap.appendChild(ytdSplit);
       var ytdGrid = ui.el("div", { class: "deliveries-register-totals-grid" });
       keys.forEach(function (key) {
         var v = totals.ytd[key];
